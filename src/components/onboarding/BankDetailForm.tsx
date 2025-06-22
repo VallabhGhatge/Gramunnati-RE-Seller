@@ -1,0 +1,225 @@
+import React, { useState } from 'react'
+import { StyleSheet, View } from 'react-native'
+import Logo1 from '../../assets/icons/Logo1'
+import Typography from '../ui/Typography'
+import theme from '../../theme'
+import { useTranslation } from 'react-i18next'
+import Input from '../ui/Input'
+import Button from '../ui/Button'
+import { useSaveBankDetailsMutation } from '../../redux/apis/onboarding.api'
+import { KeyboardAwareScrollView } from 'react-native-keyboard-aware-scroll-view'
+import { bankOptions } from '../../data/banks'
+
+interface BankDetailFormProps {
+  sellerType: string;
+}
+
+function BankDetailForm({ sellerType }: BankDetailFormProps) {
+  const { t } = useTranslation();
+  const [holderName, setHolderName] = useState("")
+  const [accountNo, setAccountNo] = useState("")
+  const [ifsc, setIfsc] = useState("")
+  const [bankName, setBankName] = useState("")
+  const [holderNameError, setHolderNameError] = useState<string | undefined>()
+  const [accountNoError, setAccountNoError] = useState<string | undefined>()
+  const [ifscError, setIfscError] = useState<string | undefined>()
+  const [bankNameError, setBankNameError] = useState<string | undefined>()
+  const [saveBankDetails, { isLoading }] = useSaveBankDetailsMutation()
+
+  // Validation functions
+  const validateAccountNo = (value: string) => {
+    if (!value.trim()) return t('Account number is required');
+    if (!/^[0-9]{9,18}$/.test(value)) return t('Account number must be 9-18 digits');
+    return undefined;
+  };
+  const validateIfsc = (value: string) => {
+    if (!value.trim()) return t('IFSC code is required');
+    if (!/^[A-Z]{4}0[A-Z0-9]{6}$/.test(value.toUpperCase())) return t('Invalid IFSC code');
+    return undefined;
+  };
+  const validateHolderName = (value: string) => {
+    if (!value.trim()) return t('Account holder name is required');
+    return undefined;
+  };
+  const validateBankName = (value: string) => {
+    if (!value.trim()) return t('Bank name is required');
+    return undefined;
+  };
+
+  const isFormValid =
+    !validateHolderName(holderName) &&
+    !validateAccountNo(accountNo) &&
+    !validateIfsc(ifsc) &&
+    !validateBankName(bankName);
+
+  const handleSubmit = async () => {
+    // Validate all fields before submit
+    const holderNameErr = validateHolderName(holderName);
+    const accountNoErr = validateAccountNo(accountNo);
+    const ifscErr = validateIfsc(ifsc);
+    const bankNameErr = validateBankName(bankName);
+    setHolderNameError(holderNameErr);
+    setAccountNoError(accountNoErr);
+    setIfscError(ifscErr);
+    setBankNameError(bankNameErr);
+    if (holderNameErr || accountNoErr || ifscErr || bankNameErr) return;
+    try {
+      await saveBankDetails({
+        data: {
+          r: {
+            holderName,
+            accountNo,
+            ifsc: ifsc.toUpperCase(),
+            bankName
+          }
+        },
+        sellerType
+      }).unwrap()
+      // Handle success - you might want to navigate to next step
+    } catch (error) {
+      // Handle error
+      console.error('Failed to save bank details:', error)
+    }
+  }
+
+  return (
+    <View style={{ flex: 1 , paddingHorizontal:6}}>
+      <KeyboardAwareScrollView
+        contentContainerStyle={styles.scrollContent}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+        enableOnAndroid={true}
+        extraScrollHeight={24}
+      >
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+          <Logo1 height={100} width={60} />
+          <View style={styles.stepStyle}>
+            <Typography variant="textSm" style={styles.stepText}>
+             { sellerType === 'PRODUCT' ? 'Step 05/06' : 'Step 03/04'}
+            </Typography>
+          </View>
+        </View>
+
+        <Typography variant="displayMd" style={styles.title}>
+          {t('Add your ')}{"\n"}
+          <Typography variant="displayMd" fontFamily="geist" style={styles.bold}>
+            {t('bank details')}
+          </Typography>
+        </Typography>
+        <Typography variant="textSm" style={styles.subtitle}>
+          {t('So we can send your payments on time, we need your correct bank account details')}
+        </Typography>
+
+        <Typography variant="textSm" style={styles.label}>{t('Account holder name')}</Typography>
+        <Input
+          value={holderName}
+          onChangeText={text => {
+            setHolderName(text);
+            if (holderNameError) setHolderNameError(undefined);
+          }}
+          onBlur={() => setHolderNameError(validateHolderName(holderName))}
+          placeholder={t('Enter your account holder name')}
+          style={styles.input}
+          error={holderNameError}
+        />
+
+        <Typography variant="textSm" style={styles.label}>{t('Account number')}</Typography>
+        <Input
+          value={accountNo}
+          onChangeText={text => {
+            setAccountNo(text.replace(/[^0-9]/g, ''));
+            if (accountNoError) setAccountNoError(undefined);
+          }}
+          onBlur={() => setAccountNoError(validateAccountNo(accountNo))}
+          placeholder={t('Enter your account number')}
+          style={styles.input}
+          error={accountNoError}
+          keyboardType="numeric"
+        />
+
+        <Typography variant="textSm" style={styles.label}>{t('IFCS code')}</Typography>
+        <Input
+          value={ifsc}
+          onChangeText={text => {
+            setIfsc(text.toUpperCase());
+            if (ifscError) setIfscError(undefined);
+          }}
+          onBlur={() => setIfscError(validateIfsc(ifsc))}
+          placeholder={t('Enter your IFSC code')}
+          style={styles.input}
+          error={ifscError}
+          autoCapitalize="characters"
+        />
+
+        <Typography variant="textSm" style={styles.label}>{t('Bank name')}</Typography>
+        <Input
+          value={bankName}
+          type="select"
+          options={bankOptions}
+          onSelect={val => {
+            setBankName(val);
+            if (bankNameError) setBankNameError(undefined);
+          }}
+          onBlur={() => setBankNameError(validateBankName(bankName))}
+          placeholder={t('Select bank')}
+          style={styles.input}
+          error={bankNameError}
+        />
+        
+        <View style={styles.buttonContainer}>
+          <Button
+            onPress={handleSubmit}
+            title={isLoading ? 'Saving...' : t('Next')}
+            loading={isLoading}
+            disabled={isLoading || !isFormValid}
+          />
+        </View>
+      </KeyboardAwareScrollView>
+    </View>
+  )
+}
+
+export default BankDetailForm
+
+const styles = StyleSheet.create({
+  scrollContent: {
+    flexGrow: 1,
+    paddingBottom: 0,
+  },
+  stepStyle: {
+    backgroundColor: theme.colors.gray[100],
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 16,
+  },
+  stepText: {
+    fontWeight: '500'
+  },
+  title: {
+    color: theme.colors.gray[900],
+    marginBottom: 4,
+    fontWeight: 'bold'
+  },
+  subtitle: {
+    color: theme.colors.gray[700],
+    marginBottom: 12,
+    fontWeight: '500',
+  },
+  bold: {
+    fontWeight: 'bold',
+  },
+  label: {
+    color: theme.colors.gray[700],
+    fontWeight: '500',
+    marginBottom: 4,
+    marginTop: 12,
+  },
+  input: {
+    width: '100%',
+  },
+  buttonContainer: {
+    paddingVertical: 16,
+    backgroundColor: 'white',
+    marginTop: 'auto',
+  },
+})

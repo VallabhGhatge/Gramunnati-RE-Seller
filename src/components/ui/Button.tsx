@@ -1,0 +1,121 @@
+import React from 'react';
+import { TouchableOpacity, Text, StyleSheet, ViewStyle, TextStyle, View, ActivityIndicator } from 'react-native';
+import theme from '../../theme';
+
+type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'ghost';
+
+type ButtonProps = {
+  title: string;
+  onPress: () => void;
+  style?: ViewStyle;
+  textStyle?: TextStyle;
+  disabled?: boolean;
+  variant?: ButtonVariant;
+  startIcon?: React.ReactNode;
+  endIcon?: React.ReactNode;
+  loading?: boolean;
+};
+
+const Button: React.FC<ButtonProps> = ({
+  title,
+  onPress,
+  style,
+  textStyle,
+  disabled,
+  variant = 'primary',
+  startIcon,
+  endIcon,
+  loading = false,
+}) => {
+  const getVariantStyles = () => {
+    const baseStyle = {
+      backgroundColor: disabled ? 'rgba(7, 51, 24, 0.2)' : theme.colors.primary[600],
+      borderWidth: 0,
+    };
+
+    switch (variant) {
+      case 'secondary':
+        return {
+          backgroundColor: disabled ? 'rgba(7, 51, 24, 0.2)' : theme.colors.primary[100],
+          borderWidth: 0,
+        };
+      case 'outline':
+        return {
+          backgroundColor: 'transparent',
+          borderWidth: 1,
+          borderColor: disabled ? 'rgba(7, 51, 24, 0.2)' : theme.colors.gray[200],
+        };
+      case 'ghost':
+        return {
+          backgroundColor: 'transparent',
+          borderWidth: 0,
+        };
+      default:
+        return baseStyle;
+    }
+  };
+
+  const getTextColor = () => {
+    if (disabled) return 'white';
+    
+    switch (variant) {
+      case 'secondary':
+        return theme.colors.primary[700];
+      case 'outline':
+      case 'ghost':
+        return theme.colors.primary[600];
+      default:
+        return '#fff';
+    }
+  };
+
+  return (
+    <TouchableOpacity
+      style={[
+        styles.button,
+        getVariantStyles(),
+        style,
+      ]}
+      onPress={onPress}
+      activeOpacity={0.8}
+      disabled={disabled || loading}
+    >
+      <View style={styles.contentContainer}>
+        {loading ? (
+          <ActivityIndicator color={getTextColor()} />
+        ) : (
+          <>
+            {startIcon && <View style={styles.iconContainer}>{startIcon}</View>}
+            <Text style={[styles.text, { color: getTextColor() }, textStyle]}>{title}</Text>
+            {endIcon && <View style={styles.iconContainer}>{endIcon}</View>}
+          </>
+        )}
+      </View>
+    </TouchableOpacity>
+  );
+};
+
+const styles = StyleSheet.create({
+  button: {
+    paddingVertical: 14,
+    paddingHorizontal: 24,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  contentContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  iconContainer: {
+    marginHorizontal: 8,
+  },
+  text: {
+    fontFamily: theme.typography.fontFamily.geist,
+    fontSize: theme.typography.variants.textMd.fontSize,
+    fontWeight: '600',
+  },
+});
+
+export default Button; 

@@ -1,0 +1,281 @@
+import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react';
+import { OnboardingStepResponse, ProfileRequest, CategoriesRequest, ShopAddressRequest, BankDetailsRequest, OperatingHoursRequest, ClinicDetailsRequest } from '../../types/onboarding';
+import { getTrackingId } from '../../utils/device';
+import { storage } from '../../hooks/useMMKVStorage';
+
+// Helper function to get base request
+const getBaseRequest = () => ({
+  md: {
+    trackingId: getTrackingId(),
+  },
+});
+
+export const onboardingApi = createApi({
+  reducerPath: 'onboardingApi',
+  baseQuery: fetchBaseQuery({
+    baseUrl: 'http://ec2-3-111-52-145.ap-south-1.compute.amazonaws.com:3000/seller',
+    prepareHeaders: (headers) => {
+      const token = storage.getString('accessToken');
+      if (token) {
+        headers.set('Authorization', `Bearer ${token}`);
+      }
+      return headers;
+    },
+  }),
+  tagTypes: ['OnboardingStep'],
+  endpoints: (builder) => ({
+    getCurrentStep: builder.query<OnboardingStepResponse, void>({
+      query: () => {
+        const request = getBaseRequest();
+        console.log('🔵 Get Current Step Request:', JSON.stringify(request, null, 2));
+        return {
+          url: '/step',
+          method: 'GET',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+        };
+      },
+      providesTags: ['OnboardingStep'],
+      async onQueryStarted(_, { queryFulfilled }) {
+        try {
+          const { data } = await queryFulfilled;
+          console.log('✅ Get Current Step Response:', JSON.stringify(data, null, 2));
+        } catch (error) {
+          console.error('❌ Get Current Step Error:', error);
+        }
+      },
+    }),
+
+    saveProfile: builder.mutation<OnboardingStepResponse, Omit<ProfileRequest, 'md'>>({
+      query: (data) => {
+        const request = {
+          ...getBaseRequest(),
+          r: data.r,
+        };
+        console.log('🔵 Save Profile Request:', JSON.stringify(request, null, 2));
+        return {
+          url: '/profile',
+          method: 'POST',
+          body: request,
+        };
+      },
+      invalidatesTags: ['OnboardingStep'],
+      async onQueryStarted(_, { queryFulfilled }) {
+        try {
+          const { data } = await queryFulfilled;
+          console.log('✅ Save Profile Response:', JSON.stringify(data, null, 2));
+        } catch (error) {
+          console.error('❌ Save Profile Error:', error);
+        }
+      },
+    }),
+
+    saveCategories: builder.mutation<OnboardingStepResponse, Omit<CategoriesRequest, 'md'>>({
+      query: (data) => {
+        const request = {
+          ...getBaseRequest(),
+          r: data.r,
+        };
+        console.log('🔵 Save Categories Request:', JSON.stringify(request, null, 2));
+        return {
+          url: '/onboarding/product/categories',
+          method: 'POST',
+          body: request,
+        };
+      },
+      invalidatesTags: ['OnboardingStep'],
+      async onQueryStarted(_, { queryFulfilled }) {
+        try {
+          const { data } = await queryFulfilled;
+          console.log('✅ Save Categories Response:', JSON.stringify(data, null, 2));
+        } catch (error) {
+          console.error('❌ Save Categories Error:', error);
+        }
+      },
+    }),
+
+    uploadLicense: builder.mutation<OnboardingStepResponse, FormData>({
+      query: (formData) => {
+        console.log('🔵 Upload License Request');
+        return {
+          url: '/onboarding/product/license',
+          method: 'POST',
+          body: formData,
+          // Don't set Content-Type header, it will be set automatically for FormData
+        };
+      },
+      invalidatesTags: ['OnboardingStep'],
+      async onQueryStarted(_, { queryFulfilled }) {
+        try {
+          const { data } = await queryFulfilled;
+          console.log('✅ Upload License Response:', JSON.stringify(data, null, 2));
+        } catch (error) {
+          console.error('❌ Upload License Error:', error);
+        }
+      },
+    }),
+
+    saveBusinessDetails: builder.mutation<OnboardingStepResponse, FormData>({
+      query: (formData) => {
+        console.log('🔵 Save Business Details Request');
+        return {
+          url: '/onboarding/product/business-details',
+          method: 'POST',
+          body: formData,
+        };
+      },
+      invalidatesTags: ['OnboardingStep'],
+      async onQueryStarted(_, { queryFulfilled }) {
+        try {
+          const { data } = await queryFulfilled;
+          console.log('✅ Save Business Details Response:', JSON.stringify(data, null, 2));
+        } catch (error) {
+          console.error('❌ Save Business Details Error:', error);
+        }
+      },
+    }),
+
+    saveShopAddress: builder.mutation<OnboardingStepResponse, Omit<ShopAddressRequest, 'md'>>({
+      query: (data) => {
+        const request = {
+          ...getBaseRequest(),
+          r: data.r,
+        };
+        console.log('🔵 Save Shop Address Request:', JSON.stringify(request, null, 2));
+        return {
+          url: '/onboarding/product/shop-address',
+          method: 'POST',
+          body: request,
+        };
+      },
+      invalidatesTags: ['OnboardingStep'],
+      async onQueryStarted(_, { queryFulfilled }) {
+        try {
+          const { data } = await queryFulfilled;
+          console.log('✅ Save Shop Address Response:', JSON.stringify(data, null, 2));
+        } catch (error) {
+          console.error('❌ Save Shop Address Error:', error);
+        }
+      },
+    }),
+
+    saveBankDetails: builder.mutation<OnboardingStepResponse, { data: Omit<BankDetailsRequest, 'md'>, sellerType: string }>({
+      query: ({ data, sellerType }) => {
+        const request = {
+          ...getBaseRequest(),
+          r: data.r,
+        };
+        const url = sellerType === 'SERVICE' 
+          ? '/onboarding/service/bank-details' 
+          : '/onboarding/product/bank-details';
+        
+        console.log('🔵 Save Bank Details Request:', JSON.stringify(request, null, 2));
+        console.log('🔵 Using URL:', url);
+        
+        return {
+          url,
+          method: 'POST',
+          body: request,
+        };
+      },
+      invalidatesTags: ['OnboardingStep'],
+      async onQueryStarted(_, { queryFulfilled }) {
+        try {
+          const { data } = await queryFulfilled;
+          console.log('✅ Save Bank Details Response:', JSON.stringify(data, null, 2));
+        } catch (error) {
+          console.error('❌ Save Bank Details Error:', error);
+        }
+      },
+    }),
+
+    saveOperatingHours: builder.mutation<OnboardingStepResponse, { data: Omit<OperatingHoursRequest, 'md'>, sellerType: string }>({
+      query: ({ data, sellerType }) => {
+        const request = {
+          ...getBaseRequest(),
+          r: data.r,
+        };
+        const url = sellerType === 'SERVICE' 
+          ? '/onboarding/service/operating-hours' 
+          : '/onboarding/product/operating-hours';
+        
+        console.log('🔵 Save Operating Hours Request:', JSON.stringify(request, null, 2));
+        console.log('🔵 Using URL:', url);
+        
+        return {
+          url,
+          method: 'POST',
+          body: request,
+        };
+      },
+      invalidatesTags: ['OnboardingStep'],
+      async onQueryStarted(_, { queryFulfilled }) {
+        try {
+          const { data } = await queryFulfilled;
+          console.log('✅ Save Operating Hours Response:', JSON.stringify(data, null, 2));
+        } catch (error) {
+          console.error('❌ Save Operating Hours Error:', error);
+        }
+      },
+    }),
+
+    uploadServiceDocuments: builder.mutation<OnboardingStepResponse, FormData>({
+      query: (formData) => {
+        console.log('🔵 Upload Service Documents Request');
+        return {
+          url: '/onboarding/service/documents',
+          method: 'POST',
+          body: formData,
+          // Don't set Content-Type header, it will be set automatically for FormData
+        };
+      },
+      invalidatesTags: ['OnboardingStep'],
+      async onQueryStarted(_, { queryFulfilled }) {
+        try {
+          const { data } = await queryFulfilled;
+          console.log('✅ Upload Service Documents Response:', JSON.stringify(data, null, 2));
+        } catch (error) {
+          console.error('❌ Upload Service Documents Error:', error);
+        }
+      },
+    }),
+
+    saveClinicDetails: builder.mutation<OnboardingStepResponse, Omit<ClinicDetailsRequest, 'md'>>({
+      query: (data) => {
+        const request = {
+          ...getBaseRequest(),
+          r: data.r,
+        };
+        console.log('🔵 Save Clinic Details Request:', JSON.stringify(request, null, 2));
+        return {
+          url: '/onboarding/service/clinic-details',
+          method: 'POST',
+          body: request,
+        };
+      },
+      invalidatesTags: ['OnboardingStep'],
+      async onQueryStarted(_, { queryFulfilled }) {
+        try {
+          const { data } = await queryFulfilled;
+          console.log('✅ Save Clinic Details Response:', JSON.stringify(data, null, 2));
+        } catch (error) {
+          console.error('❌ Save Clinic Details Error:', error);
+        }
+      },
+    }),
+  }),
+});
+
+export const {
+  useGetCurrentStepQuery,
+  useSaveProfileMutation,
+  useSaveCategoriesMutation,
+  useUploadLicenseMutation,
+  useSaveBusinessDetailsMutation,
+  useSaveShopAddressMutation,
+  useSaveBankDetailsMutation,
+  useSaveOperatingHoursMutation,
+  useUploadServiceDocumentsMutation,
+  useSaveClinicDetailsMutation,
+} = onboardingApi; 
