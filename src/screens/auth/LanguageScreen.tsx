@@ -85,7 +85,7 @@ const LanguageScreen = () => {
             style={([styles.acceptBtn, !localSelected ? styles.acceptBtnDisabled : null].filter(Boolean) as any)}
           />
           <Typography variant="textSm" style={styles.termsText}>
-            By clicking, I agree with{' '}
+            By clicking, I agree with {' '}
             <Typography
               variant="textSm"
               style={styles.link}
