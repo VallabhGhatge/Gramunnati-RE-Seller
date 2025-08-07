@@ -5,10 +5,10 @@ import {
   StackActions, 
   CommonActions 
 } from '@react-navigation/native';
-import { RootStackParamList } from '../types/home-stack-param.type';
+import { MainStackParamList } from '../navigation/MainStackNavigator';
 
 // Create a navigation ref that can be used outside of components
-export const navigationRef = createRef<NavigationContainerRef<RootStackParamList>>();
+export const navigationRef = createRef<NavigationContainerRef<MainStackParamList>>();
 
 /**
  * Navigation service to allow navigation from outside of React components
@@ -19,12 +19,12 @@ export const NavigationService = {
    * @param name Screen name
    * @param params Parameters to pass to the screen
    */
-  navigate: (name: keyof RootStackParamList, params?: any) => {
+  navigate: (name: keyof MainStackParamList, params?: any) => {
     if (navigationRef.current) {
       // Delay slightly to ensure navigation is ready
       setTimeout(() => {
         if (navigationRef.current && navigationRef.current.isReady()) {
-          navigationRef.current.navigate(name as never, params as never);
+          navigationRef.current.navigate(name, params);
         } else {
           console.warn('Navigation attempted before navigator was ready');
         }
@@ -50,7 +50,7 @@ export const NavigationService = {
    * @param routeName Name of the route to reset to
    * @param params Parameters to pass to the route
    */
-  reset: (routeName: keyof RootStackParamList, params?: any) => {
+  reset: (routeName: keyof MainStackParamList, params?: any) => {
     if (navigationRef.current) {
       navigationRef.current.dispatch(
         CommonActions.reset({
@@ -68,7 +68,7 @@ export const NavigationService = {
    * @param name Screen name
    * @param params Parameters to pass to the screen
    */
-  push: (name: keyof RootStackParamList, params?: any) => {
+  push: (name: keyof MainStackParamList, params?: any) => {
     if (navigationRef.current) {
       navigationRef.current.dispatch(StackActions.push(name as string, params));
     } else {

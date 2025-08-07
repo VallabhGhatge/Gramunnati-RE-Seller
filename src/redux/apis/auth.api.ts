@@ -64,7 +64,7 @@ const createCommonPayload = (data: any) => ({
 export const authApi = createApi({
   reducerPath: 'authApi',
   baseQuery: fetchBaseQuery({
-    baseUrl: 'http://ec2-3-111-52-145.ap-south-1.compute.amazonaws.com:3000',
+    baseUrl: 'http://ec2-3-111-35-45.ap-south-1.compute.amazonaws.com:3000',
   }),
   endpoints: (builder) => ({
     sendOtp: builder.mutation<SendOtpResponse, string>({

@@ -38,28 +38,31 @@ const OnboardingScreen: React.FC = () => {
         return <ProfileForm  />;
       case 1:
         if (sellerType === 'PRODUCT') {
-          return <CategoriesForm />;
+          // return <CategoriesForm />;
+          return <ProductBusinessInfoForm />;
         }
         if(sellerType ==="SERVICE"){
           return <SellerCredForm/>
         }
       case 2:
         if (sellerType === 'PRODUCT') {
-          return <ProductLicenseForm />;
+          // return <ProductLicenseForm />;
+          return <ProductShopDetailForm />;
         }
         if(sellerType ==="SERVICE"){
           return <SellerAboutForm/>
         }
       case 3:
         if (sellerType === 'PRODUCT') {
-          return <ProductBusinessInfoForm />;
+          // return <ProductBusinessInfoForm />;
+          return <CategoriesForm />;
         }
         if(sellerType ==="SERVICE"){
           return <BankDetailForm sellerType={sellerType} />;
         }
       case 4:
         if (sellerType === 'PRODUCT') {
-          return <ProductShopDetailForm />;
+          return <BankDetailForm sellerType={sellerType} />;
         }
         if(sellerType ==="SERVICE"){
           return <ProductShopTiming sellerType={sellerType}/>
@@ -67,16 +70,16 @@ const OnboardingScreen: React.FC = () => {
 
       case 5:
         if (sellerType === 'PRODUCT') {
-          return <BankDetailForm sellerType={sellerType} />;
+          return <ProductShopTiming sellerType={sellerType} />;
         }
 
       case 6:
         if (sellerType === 'PRODUCT') {
-          return <ProductShopTiming sellerType={sellerType} />;
+          return <Pending SellerInfo={{ status: stepData.r.data.status as any }}/>
         }
 
       case 7:
-        return <Pending SellerInfo={stepData.r.data}/>
+        return <Pending SellerInfo={{ status: stepData.r.data.status as any }}/>
 
       default:
         return (

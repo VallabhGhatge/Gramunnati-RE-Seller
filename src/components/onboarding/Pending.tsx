@@ -13,6 +13,7 @@ import theme from '../../theme';
 import { useTranslation } from 'react-i18next';
 import HoldIcon from '../../assets/icons/Holdicon';
 import RejectIcon from '../../assets/icons/RejectIcon';
+import { useAuth } from '../../context/AuthContext';
 
 const { width, height } = Dimensions.get('window');
 
@@ -66,12 +67,14 @@ interface PendingProps {
 const Pending: React.FC<PendingProps> = ({ SellerInfo }) => {
     const navigation = useNavigation<NativeStackNavigationProp<AuthStackParamList>>();
     const { t } = useTranslation();
+    const {setonboardingstatus} = useAuth();
 
     const svgHeight = Platform.OS === 'android' ? height + 60 : height;
     const svgWidth = Platform.OS === 'android' ? width + 60 : width;
 
     const handleSubmit = () => {
         if (SellerInfo?.status === "APPROVED") {
+            setonboardingstatus(true)
             console.log("Start Selling")
         } else {
             console.log("Back to Home")

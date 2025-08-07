@@ -14,6 +14,12 @@ interface ProductShopTimingProps {
     sellerType: string;
 }
 
+interface DayTiming {
+    isEnabled: boolean;
+    openingTime: Date;
+    closingTime: Date;
+}
+
 function ProductShopTiming({ sellerType }: ProductShopTimingProps) {
     const { t } = useTranslation();
     const [saveOperatingHours, { isLoading }] = useSaveOperatingHoursMutation();
@@ -35,16 +41,26 @@ function ProductShopTiming({ sellerType }: ProductShopTimingProps) {
         t('Friday'),
         t('Saturday'),
     ];
-    const [checkedDays, setCheckedDays] = useState<boolean[]>([false, false, false, false, false, false, false]);
-    const [openingTime, setOpeningTime] = useState(new Date());
-    const [closingTime, setClosingTime] = useState(new Date());
-    const [showOpening, setShowOpening] = useState(false);
-    const [showClosing, setShowClosing] = useState(false);
+    
+    // Initialize state for each day with default times
+    const [dayTimings, setDayTimings] = useState<DayTiming[]>(
+        daysOfWeek.map(() => ({
+            isEnabled: false,
+            openingTime: new Date(2024, 0, 1, 9, 0),
+            closingTime: new Date(2024, 0, 1, 18, 0),
+        }))
+    );
+    
+    const [showOpening, setShowOpening] = useState<number | null>(null);
+    const [showClosing, setShowClosing] = useState<number | null>(null);
 
     const toggleDay = (index: number) => {
-        setCheckedDays(prev => {
+        setDayTimings(prev => {
             const updated = [...prev];
-            updated[index] = !updated[index];
+            updated[index] = {
+                ...updated[index],
+                isEnabled: !updated[index].isEnabled
+            };
             return updated;
         });
     };
@@ -59,17 +75,39 @@ function ProductShopTiming({ sellerType }: ProductShopTimingProps) {
         return `${hours}:${minutes}`;
     };
 
-    const isFormValid = checkedDays.some(day => day);
+    const updateDayTiming = (dayIndex: number, field: 'openingTime' | 'closingTime', value: Date) => {
+        setDayTimings(prev => {
+            const updated = [...prev];
+            updated[dayIndex] = {
+                ...updated[dayIndex],
+                [field]: value
+            };
+            return updated;
+        });
+    };
+
+    const isFormValid = dayTimings.some(day => day.isEnabled);
 
     const handleSubmit = async () => {
         try {
-            const selectedDays = daysOfWeek.filter((_, index) => checkedDays[index]);
+            const operatingHours = dayTimings
+                .map((day, index) => ({
+                    day: daysOfWeek[index],
+                    isEnabled: day.isEnabled,
+                    opensAt: formatTimeForAPI(day.openingTime),
+                    closesAt: formatTimeForAPI(day.closingTime),
+                }))
+                .filter(day => day.isEnabled)
+                .map(({ day, opensAt, closesAt }) => ({
+                    day,
+                    opensAt,
+                    closesAt,
+                }));
+
             await saveOperatingHours({
                 data: {
                     r: {
-                        days: selectedDays,
-                        opensAt: formatTimeForAPI(openingTime),
-                        closesAt: formatTimeForAPI(closingTime),
+                        operatingHours
                     }
                 },
                 sellerType
@@ -92,7 +130,7 @@ function ProductShopTiming({ sellerType }: ProductShopTimingProps) {
                     <Logo1 height={100} width={60} />
                     <View style={styles.stepStyle}>
                         <Typography variant="textSm" style={styles.stepText}>
-                            {sellerType === 'PRODUCT' ? 'Step 06/06' : 'Step 04/04'}
+                            {sellerType === 'PRODUCT' ? 'Step 05/05' : 'Step 04/04'}
                         </Typography>
                     </View>
                 </View>
@@ -107,22 +145,23 @@ function ProductShopTiming({ sellerType }: ProductShopTimingProps) {
                 </Typography>
 
                 <Typography variant="textSm" style={styles.label}>{sellerType === 'PRODUCT' ? t('Which days is your shop open?') : t('Which days is your clinic open?')}</Typography>
-                <View style={styles.checkContainer}>
-                    {displayDays.map((day, idx) => (
-                        <View key={day} style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 12 }}>
+                
+                {displayDays.map((day, idx) => (
+                    <View key={day} style={styles.dayContainer}>
+                        <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 12 }}>
                             <View
                                 style={[
                                     styles.checkbox,
-                                    checkedDays[idx] && styles.checkboxChecked
+                                    dayTimings[idx].isEnabled && styles.checkboxChecked
                                 ]}
                             >
-                                {checkedDays[idx] && (
+                                {dayTimings[idx].isEnabled && (
                                     <CheckIcon color={theme.colors.primary[600]} size={12} />
                                 )}
                             </View>
                             <Typography
                                 variant="textSm"
-                                style={ styles.dayText }
+                                style={styles.dayText}
                                 onPress={() => toggleDay(idx)}
                             >
                                 {day}
@@ -130,84 +169,84 @@ function ProductShopTiming({ sellerType }: ProductShopTimingProps) {
                             <View style={{ position: 'absolute', width: 32, height: 32, left: 0 }}
                                 onTouchEnd={() => toggleDay(idx)}
                             />
-
                         </View>
-                    ))}
-                </View>
-
-                {/* Opening and Closing Time Pickers in a single row */}
-                <View style={styles.timeRow}>
-                    <View style={{ flex: 1, marginRight: 8 }}>
-                        <Typography variant="textSm" style={styles.label}>{t('Opening time')}</Typography>
-                        <TouchableOpacity
-                            style={styles.timeInput}
-                            onPress={() => setShowOpening(true)}
-                            activeOpacity={0.7}
-                        >
-                            <Typography variant="textMd" style={styles.timeText}>
-                                {formatTime(openingTime)}
-                            </Typography>
-                            <Typography variant="textMd" style={styles.ampmText}>
-                                {openingTime.getHours() >= 12 ? 'PM' : 'AM'}
-                            </Typography>
-                        </TouchableOpacity>
-                        <Modal
-                            visible={showOpening}
-                            transparent
-                            animationType="slide"
-                            onRequestClose={() => setShowOpening(false)}
-                        >
-                            <View style={styles.modalOverlay}>
-                                <View style={styles.pickerContainer}>
-                                    <DatePicker
-                                        mode="time"
-                                        date={openingTime}
-                                        onDateChange={setOpeningTime}
-                                        locale={Platform.OS === 'ios' ? undefined : 'en'}
-                                    />
-                                    <TouchableOpacity onPress={() => setShowOpening(false)} style={styles.doneButton}>
-                                        <Typography variant="textMd" style={{ color: theme.colors.primary[600] }}>{t('Done')}</Typography>
+                        
+                        {dayTimings[idx].isEnabled && (
+                            <View style={styles.timeRow}>
+                                <View style={{ flex: 1, marginRight: 8 }}>
+                                    <Typography variant="textSm" style={styles.timeLabel}>{t('Opening time')}</Typography>
+                                    <TouchableOpacity
+                                        style={styles.timeInput}
+                                        onPress={() => setShowOpening(idx)}
+                                        activeOpacity={0.7}
+                                    >
+                                        <Typography variant="textMd" style={styles.timeText}>
+                                            {formatTime(dayTimings[idx].openingTime)}
+                                        </Typography>
+                                        <Typography variant="textMd" style={styles.ampmText}>
+                                            {dayTimings[idx].openingTime.getHours() >= 12 ? 'PM' : 'AM'}
+                                        </Typography>
                                     </TouchableOpacity>
+                                    <Modal
+                                        visible={showOpening === idx}
+                                        transparent
+                                        animationType="slide"
+                                        onRequestClose={() => setShowOpening(null)}
+                                    >
+                                        <View style={styles.modalOverlay}>
+                                            <View style={styles.pickerContainer}>
+                                                <DatePicker
+                                                    mode="time"
+                                                    date={dayTimings[idx].openingTime}
+                                                    onDateChange={(date) => updateDayTiming(idx, 'openingTime', date)}
+                                                    locale={Platform.OS === 'ios' ? undefined : 'en'}
+                                                />
+                                                <TouchableOpacity onPress={() => setShowOpening(null)} style={styles.doneButton}>
+                                                    <Typography variant="textMd" style={{ color: theme.colors.primary[600] }}>{t('Done')}</Typography>
+                                                </TouchableOpacity>
+                                            </View>
+                                        </View>
+                                    </Modal>
+                                </View>
+                                <View style={{ flex: 1, marginLeft: 8 }}>
+                                    <Typography variant="textSm" style={styles.timeLabel}>{t('Closing time')}</Typography>
+                                    <TouchableOpacity
+                                        style={styles.timeInput}
+                                        onPress={() => setShowClosing(idx)}
+                                        activeOpacity={0.7}
+                                    >
+                                        <Typography variant="textMd" style={styles.timeText}>
+                                            {formatTime(dayTimings[idx].closingTime)}
+                                        </Typography>
+                                        <Typography variant="textMd" style={styles.ampmText}>
+                                            {dayTimings[idx].closingTime.getHours() >= 12 ? 'PM' : 'AM'}
+                                        </Typography>
+                                    </TouchableOpacity>
+                                    <Modal
+                                        visible={showClosing === idx}
+                                        transparent
+                                        animationType="slide"
+                                        onRequestClose={() => setShowClosing(null)}
+                                    >
+                                        <View style={styles.modalOverlay}>
+                                            <View style={styles.pickerContainer}>
+                                                <DatePicker
+                                                    mode="time"
+                                                    date={dayTimings[idx].closingTime}
+                                                    onDateChange={(date) => updateDayTiming(idx, 'closingTime', date)}
+                                                    locale={Platform.OS === 'ios' ? undefined : 'en'}
+                                                />
+                                                <TouchableOpacity onPress={() => setShowClosing(null)} style={styles.doneButton}>
+                                                    <Typography variant="textMd" style={{ color: theme.colors.primary[600] }}>{t('Done')}</Typography>
+                                                </TouchableOpacity>
+                                            </View>
+                                        </View>
+                                    </Modal>
                                 </View>
                             </View>
-                        </Modal>
+                        )}
                     </View>
-                    <View style={{ flex: 1, marginLeft: 8 }}>
-                        <Typography variant="textSm" style={styles.label}>{t('Closing time')}</Typography>
-                        <TouchableOpacity
-                            style={styles.timeInput}
-                            onPress={() => setShowClosing(true)}
-                            activeOpacity={0.7}
-                        >
-                            <Typography variant="textMd" style={styles.timeText}>
-                                {formatTime(closingTime)}
-                            </Typography>
-                            <Typography variant="textMd" style={styles.ampmText}>
-                                {closingTime.getHours() >= 12 ? 'PM' : 'AM'}
-                            </Typography>
-                        </TouchableOpacity>
-                        <Modal
-                            visible={showClosing}
-                            transparent
-                            animationType="slide"
-                            onRequestClose={() => setShowClosing(false)}
-                        >
-                            <View style={styles.modalOverlay}>
-                                <View style={styles.pickerContainer}>
-                                    <DatePicker
-                                        mode="time"
-                                        date={closingTime}
-                                        onDateChange={setClosingTime}
-                                        locale={Platform.OS === 'ios' ? undefined : 'en'}
-                                    />
-                                    <TouchableOpacity onPress={() => setShowClosing(false)} style={styles.doneButton}>
-                                        <Typography variant="textMd" style={{ color: theme.colors.primary[600] }}>{t('Done')}</Typography>
-                                    </TouchableOpacity>
-                                </View>
-                            </View>
-                        </Modal>
-                    </View>
-                </View>
+                ))}
                 
                 <View style={styles.buttonContainer}>
                     <Button
@@ -253,7 +292,7 @@ const styles = StyleSheet.create({
         fontWeight: '500',
         marginBottom: 4,
         marginTop: 12,
-      },
+    },
     bold: {
         fontWeight: 'bold',
     },
@@ -268,15 +307,15 @@ const styles = StyleSheet.create({
         justifyContent: 'center',
         marginRight: 16,
         backgroundColor: theme.colors.gray[50],
-      },
-      checkboxChecked: {
+    },
+    checkboxChecked: {
         borderColor: theme.colors.primary[600],
         backgroundColor: theme.colors.primary[50],
-      },
-      checkContainer:{
-        paddingTop:2
-      },
-      timeInput: {
+    },
+    dayContainer: {
+        marginBottom: 8,
+    },
+    timeInput: {
         width: '100%',
         paddingVertical: 12,
         paddingHorizontal: 16,
@@ -303,16 +342,14 @@ const styles = StyleSheet.create({
         textAlign: 'right',
         minWidth: 32,
     },
+    timeLabel: {
+        color: theme.colors.gray[700],
+        fontWeight: '500',
+        marginBottom: 4,
+    },
     timeRow: {
         flexDirection: 'row',
         alignItems: 'flex-end',
-        marginBottom: 8,
-    },
-    timeDisplayRow: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        width: '100%',
-        justifyContent: 'space-between',
     },
     modalOverlay: {
         flex: 1,
@@ -340,6 +377,8 @@ const styles = StyleSheet.create({
         marginTop: 'auto',
     },
     dayText:{
-        color: theme.colors.gray[700], fontWeight: '400', paddingTop: 5
+        color: theme.colors.gray[700], 
+        fontWeight: '400', 
+        paddingTop: 5
     }
 })

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { View, StyleSheet, TouchableOpacity, Platform } from 'react-native';
 import Typography from '../ui/Typography';
 import { ProductCategory } from '../../types/onboarding';
@@ -7,10 +7,10 @@ import theme from '../../theme';
 import { useTranslation } from 'react-i18next';
 import LanguageCheckButton from '../common/LanguageCheckButton';
 import Button from '../ui/Button';
-import { useSaveClinicDetailsMutation } from '../../redux/apis/onboarding.api';
+import { useSaveClinicDetailsMutation, useCheckPincodeServiceabilityQuery, useGetPincodeDetailsQuery } from '../../redux/apis/onboarding.api';
 import Input from '../ui/Input';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-aware-scroll-view';
-import { stateOptions, stateDistrictData } from '../../utils/locationData';
+import { stateOptions, stateDistrictData, StateOption, DistrictOption } from '../../utils/locationData';
 
 const SellerAboutForm: React.FC = () => {
     const [aadhaarNumber, setAadhaarNumber] = useState('')
@@ -19,8 +19,10 @@ const SellerAboutForm: React.FC = () => {
     const [village, setVillage] = useState('')
     const [state, setState] = useState('')
     const [district, setDistrict] = useState('')
-    const [districtOptions, setDistrictOptions] = useState<{ label: string; value: string }[]>([])
+    const [districtOptions, setDistrictOptions] = useState<DistrictOption[]>([])
     const [pinCode, setPinCode] = useState('')
+    const [pincodeError, setPincodeError] = useState('')
+    const [districtNameFromAPI, setDistrictNameFromAPI] = useState<string | null>(null)
     const [errors, setErrors] = useState({
         aadhaarNumber: '',
         clinicName: '',
@@ -33,8 +35,19 @@ const SellerAboutForm: React.FC = () => {
     const { t } = useTranslation();
     const [saveClinicDetails, { isLoading }] = useSaveClinicDetailsMutation();
 
-    // Update district options when state changes
-    React.useEffect(() => {
+    const [currentPincode, setCurrentPincode] = useState<string | null>(null)
+
+    const { data: serviceabilityData, isLoading: isCheckingServiceability } = useCheckPincodeServiceabilityQuery(
+        currentPincode || '', 
+        { skip: !currentPincode }
+    )
+
+    const { data: pincodeDetailsData, isLoading: isGettingPincodeDetails } = useGetPincodeDetailsQuery(
+        currentPincode || '', 
+        { skip: !currentPincode || !serviceabilityData?.r.data }
+    )
+
+    useEffect(() => {
         if (state) {
             setDistrictOptions(stateDistrictData[state] || [])
             setDistrict('')
@@ -44,20 +57,81 @@ const SellerAboutForm: React.FC = () => {
         }
     }, [state])
 
+    useEffect(() => {
+        if (serviceabilityData && currentPincode) {
+            if (serviceabilityData.r.data) {
+                setPincodeError('')
+            } else {
+                setPincodeError(t('This pincode is not serviceable'))
+                setState('')
+                setDistrict('')
+                setCurrentPincode(null)
+            }
+        }
+    }, [serviceabilityData, currentPincode, t])
+
+    useEffect(() => {
+        if (pincodeDetailsData?.r.data) {
+            const { state: stateName, district: districtName } = pincodeDetailsData.r.data
+            
+            const stateOption = stateOptions.find(option => 
+                option.label.toLowerCase() === stateName.toLowerCase()
+            )
+            
+            if (stateOption) {
+                setState(stateOption.value)
+                setDistrictNameFromAPI(districtName)
+            }
+            
+            setCurrentPincode(null) 
+        }
+    }, [pincodeDetailsData])
+
+    useEffect(() => {
+        if (districtNameFromAPI && state && districtOptions.length > 0) {
+            const districtOption = districtOptions.find(option =>
+                option.label.toLowerCase() === districtNameFromAPI.toLowerCase()
+            )
+            
+            if (districtOption) {
+                setDistrict(districtOption.value)
+            }
+            
+            setDistrictNameFromAPI(null)
+        }
+    }, [districtNameFromAPI, state, districtOptions])
+
+    // Handle pincode input
+    const handlePincodeChange = (value: string) => {
+        setPinCode(value)
+        setPincodeError('')
+        
+        if (value.length < 6) {
+            setState('')
+            setDistrict('')
+        }
+        if (value.length === 6 && /^\d{6}$/.test(value)) {
+            setCurrentPincode(value)
+        }
+    }
+
     // Validation logic
     const validateField = (field: string, value: string) => {
-        if (!value || value.trim() === '') {
-            return t('This field is required')
+        if (field === 'pinCode') {
+            if (!/^\d{6}$/.test(value)) {
+                return t('Please enter a valid 6-digit pincode')
+            }
+            if (pincodeError) {
+                return pincodeError
+            }
         }
         if (field === 'aadhaarNumber') {
             if (!/^\d{12}$/.test(value)) {
                 return t('Please enter a valid 12-digit Aadhaar number')
             }
         }
-        if (field === 'pinCode') {
-            if (!/^\d{6}$/.test(value)) {
-                return t('Please enter a valid 6-digit pincode')
-            }
+        if (!value || value.trim() === '') {
+            return t('This field is required')
         }
         return ''
     }
@@ -108,6 +182,8 @@ const SellerAboutForm: React.FC = () => {
             console.error('Failed to save clinic details:', err);
         }
     }
+
+    const isLoadingPincode = isCheckingServiceability || isGettingPincodeDetails
 
     return (
         <View style={{ flex: 1,paddingHorizontal:6 }}>
@@ -180,6 +256,23 @@ const SellerAboutForm: React.FC = () => {
                     error={errors.village}
                 />
 
+                <Typography variant="textSm" style={styles.label}>{t('Pin code')}</Typography>
+                <Input
+                    value={pinCode}
+                    onChangeText={handlePincodeChange}
+                    placeholder={t('Enter your pincode')}
+                    style={styles.input}
+                    onBlur={() => handleBlur('pinCode', pinCode)}
+                    error={errors.pinCode || pincodeError}
+                    keyboardType="numeric"
+                    disabled={isLoadingPincode}
+                />
+                {isLoadingPincode && (
+                    <Typography variant="textSm" style={styles.loadingText}>
+                        {t('profile.checkingPincode')}
+                    </Typography>
+                )}
+
                 <Typography variant="textSm" style={styles.label}>{t('profile.state')}</Typography>
                 <Input
                     value={state}
@@ -190,6 +283,7 @@ const SellerAboutForm: React.FC = () => {
                     style={styles.input}
                     onBlur={() => handleBlur('state', state)}
                     error={errors.state}
+                    disabled={isLoadingPincode}
                 />
 
                 <Typography variant="textSm" style={styles.label}>{t('District')}</Typography>
@@ -202,17 +296,7 @@ const SellerAboutForm: React.FC = () => {
                     style={styles.input}
                     onBlur={() => handleBlur('district', district)}
                     error={errors.district}
-                />
-
-                <Typography variant="textSm" style={styles.label}>{t('Pin code')}</Typography>
-                <Input
-                    value={pinCode}
-                    onChangeText={setPinCode}
-                    placeholder={t('Enter your pincode')}
-                    style={styles.input}
-                    onBlur={() => handleBlur('pinCode', pinCode)}
-                    error={errors.pinCode}
-                    keyboardType="numeric"
+                    disabled={isLoadingPincode}
                 />
 
                 <View style={styles.buttonContainer}>
@@ -291,6 +375,12 @@ const styles = StyleSheet.create({
     },
     input: {
         width: '100%',
+    },
+    loadingText: {
+        color: theme.colors.primary[600],
+        marginTop: -8,
+        marginBottom: 12,
+        fontStyle: 'italic',
     },
 });
 

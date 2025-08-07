@@ -7,7 +7,7 @@ import Input from '../ui/Input'
 import Button from '../ui/Button'
 import theme from '../../theme'
 import { useTranslation } from 'react-i18next'
-import { useSaveShopAddressMutation } from '../../redux/apis/onboarding.api'
+import { useSaveShopAddressMutation, useCheckPincodeServiceabilityQuery, useGetPincodeDetailsQuery } from '../../redux/apis/onboarding.api'
 import { useNavigation } from '@react-navigation/native'
 import { stateOptions, stateDistrictData, StateOption, DistrictOption } from '../../utils/locationData'
 
@@ -19,6 +19,7 @@ function ProductShopDetailForm() {
     const [district, setDistrict] = useState('')
     const [districtOptions, setDistrictOptions] = useState<DistrictOption[]>([])
     const [pinCode, setPinCode] = useState('')
+    const [pincodeError, setPincodeError] = useState('')
     const [errors, setErrors] = useState({
         shopName: '',
         addressLine1: '',
@@ -31,6 +32,17 @@ function ProductShopDetailForm() {
     const navigation = useNavigation()
     const [saveShopAddress, { isLoading }] = useSaveShopAddressMutation()
 
+    const [currentPincode, setCurrentPincode] = useState<string | null>(null)
+    const { data: serviceabilityData, isLoading: isCheckingServiceability } = useCheckPincodeServiceabilityQuery(
+        currentPincode || '', 
+        { skip: !currentPincode }
+    )
+
+    const { data: pincodeDetailsData, isLoading: isGettingPincodeDetails } = useGetPincodeDetailsQuery(
+        currentPincode || '', 
+        { skip: !currentPincode || !serviceabilityData?.r.data }
+    )
+
     useEffect(() => {
         if (state) {
             setDistrictOptions(stateDistrictData[state] || [])
@@ -41,11 +53,71 @@ function ProductShopDetailForm() {
         }
     }, [state])
 
+    useEffect(() => {
+        if (serviceabilityData && currentPincode) {
+            if (serviceabilityData.r.data) {
+                setPincodeError('')
+            } else {
+                setPincodeError(t('This pincode is not serviceable'))
+                setState('')
+                setDistrict('')
+                setCurrentPincode(null)
+            }
+        }
+    }, [serviceabilityData, currentPincode, t])
+
+    useEffect(() => {
+        if (pincodeDetailsData?.r.data) {
+            const { state: stateName, district: districtName } = pincodeDetailsData.r.data
+            const stateOption = stateOptions.find(option => 
+                option.label.toLowerCase() === stateName.toLowerCase()
+            )
+            
+            if (stateOption) {
+                setState(stateOption.value)
+                setDistrictNameFromAPI(districtName)
+            }
+            
+            setCurrentPincode(null)
+        }
+    }, [pincodeDetailsData])
+
+    const [districtNameFromAPI, setDistrictNameFromAPI] = useState<string | null>(null)
+    
+    useEffect(() => {
+        if (districtNameFromAPI && state && districtOptions.length > 0) {
+            const districtOption = districtOptions.find(option =>
+                option.label.toLowerCase() === districtNameFromAPI.toLowerCase()
+            )
+            
+            if (districtOption) {
+                setDistrict(districtOption.value)
+            }
+            
+            setDistrictNameFromAPI(null)
+        }
+    }, [districtNameFromAPI, state, districtOptions])
+
+    // Handle pincode input
+    const handlePincodeChange = (value: string) => {
+        setPinCode(value)
+        setPincodeError('')
+        if (value.length < 6) {
+            setState('')
+            setDistrict('')
+        }
+        if (value.length === 6 && /^\d{6}$/.test(value)) {
+            setCurrentPincode(value)
+        }
+    }
+
     const validateField = (field: string, value: string) => {
         if (field === 'pinCode') {
-            // Check if pincode is 6 digits and numeric
             if (!/^\d{6}$/.test(value)) {
                 return t('Please enter a valid 6-digit pincode')
+            }
+            if (pincodeError) {
+                return pincodeError
             }
         }
         if (!value || value.trim() === '') {
@@ -85,9 +157,10 @@ function ProductShopDetailForm() {
             }).unwrap()
         } catch (error) {
             console.error('Failed to save shop address:', error)
-            // Handle error appropriately
         }
     }
+
+    const isLoadingPincode = isCheckingServiceability || isGettingPincodeDetails
 
     return (
         <View style={{ flex: 1, paddingHorizontal:6 }}>
@@ -103,7 +176,7 @@ function ProductShopDetailForm() {
                     <Logo1 height={100} width={60} />
                     <View style={styles.stepStyle}>
                         <Typography variant="textSm" style={styles.stepText}>
-                            Step 04/06
+                            Step 02/05
                         </Typography>
                     </View>
                 </View>
@@ -148,6 +221,22 @@ function ProductShopDetailForm() {
                     error={errors.village}
                 />
 
+                <Typography variant="textSm" style={styles.label}>{t('Pin code')}</Typography>
+                <Input
+                    value={pinCode}
+                    onChangeText={handlePincodeChange}
+                    placeholder={t('Enter your pincode')}
+                    style={styles.input}
+                    onBlur={() => handleBlur('pinCode', pinCode)}
+                    error={errors.pinCode || pincodeError}
+                    disabled={isLoadingPincode}
+                />
+                {isLoadingPincode && (
+                    <Typography variant="textSm" style={styles.loadingText}>
+                        {t('profile.checkingPincode')}
+                    </Typography>
+                )}
+
                 <Typography variant="textSm" style={styles.label}>{t('profile.state')}</Typography>
                 <Input
                     value={state}
@@ -158,6 +247,7 @@ function ProductShopDetailForm() {
                     style={styles.input}
                     onBlur={() => handleBlur('state', state)}
                     error={errors.state}
+                    disabled={isLoadingPincode}
                 />
 
                 <Typography variant="textSm" style={styles.label}>{t('District')}</Typography>
@@ -170,17 +260,10 @@ function ProductShopDetailForm() {
                     style={styles.input}
                     onBlur={() => handleBlur('district', district)}
                     error={errors.district}
+                    disabled={isLoadingPincode}
                 />
 
-                <Typography variant="textSm" style={styles.label}>{t('Pin code')}</Typography>
-                <Input
-                    value={pinCode}
-                    onChangeText={setPinCode}
-                    placeholder={t('Enter your pincode')}
-                    style={styles.input}
-                    onBlur={() => handleBlur('pinCode', pinCode)}
-                    error={errors.pinCode}
-                />
+                
                 
                 <View style={styles.buttonContainer}>
                     <Button
@@ -246,5 +329,11 @@ const styles = StyleSheet.create({
     },
     input: {
         width: '100%',
+    },
+    loadingText: {
+        color: theme.colors.primary[600],
+        marginTop: -8,
+        marginBottom: 12,
+        fontStyle: 'italic',
     },
 });

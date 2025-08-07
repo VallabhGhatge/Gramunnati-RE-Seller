@@ -43,12 +43,18 @@ export interface ProfileRequest {
   };
 }
 
+interface Category {
+  category: string;
+  governmentCertificateId?: number;
+  productCertificateIds?: number[];
+}
+
 export interface CategoriesRequest {
   md: {
     trackingId: string;
   };
   r: {
-    productCategories: string[];
+    categories: Category[];
   };
 }
 
@@ -85,9 +91,11 @@ export interface OperatingHoursRequest {
     trackingId: string;
   };
   r: {
-    days: string[];
-    opensAt: string;
-    closesAt: string;
+    operatingHours: Array<{
+      day: string;
+      opensAt: string;
+      closesAt: string;
+    }>;
   };
 }
 
@@ -104,4 +112,45 @@ export interface ClinicDetailsRequest {
     district: string;
     pinCode: string;
   };
+}
+
+export interface CertificateUploadResponse {
+  md: Record<string, any>;
+  r: {
+    data: {
+      id: number;
+      url: string;
+      type: 'GOVERNMENT_CERTIFICATE' | 'PRODUCT_CERTIFICATE';
+      category: string;
+    };
+  };
+  s: {
+    s: boolean;
+    m: string;
+    c: number;
+  };
+}
+
+export interface AdditionalDocument {
+  name: string;
+  file: DocumentFile;
+  uploadProgress: number;
+  certificateId?: number;
+}
+
+export interface DocumentFile {
+  name: string;
+  size: number;
+  type: string;
+  uri: string;
+}
+
+export interface CategoryDocuments {
+  category: string;
+  governmentCertificate?: {
+    file: DocumentFile;
+    uploadProgress: number;
+    certificateId?: number;
+  };
+  additionalDocuments: AdditionalDocument[];
 } 

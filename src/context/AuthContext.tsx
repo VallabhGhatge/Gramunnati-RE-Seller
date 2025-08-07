@@ -11,6 +11,7 @@ interface AuthContextType {
   onboardingCompleted:boolean;
   login: (tokens: StorageToken) => void;
   setupFCMToken: (token: string) => void;
+  setonboardingstatus: (status: boolean) => void;
   logout: () => void;
 }
 
@@ -76,6 +77,10 @@ export const AuthProvider: React.FC<{children: ReactNode}> = ({children}) => {
     await setFCMToken(token);
   }
 
+  const setonboardingstatus = async(status: boolean) => {
+    await setonboardingCompleted(status)
+  }
+
   // ✅ Logout function: Clears user + tokens
   const logout = async () => {
     // storage.clearAll();
@@ -109,7 +114,7 @@ export const AuthProvider: React.FC<{children: ReactNode}> = ({children}) => {
   }, []);
 
   return (
-    <AuthContext.Provider value={{isAuthenticated, onboardingCompleted, login, logout, setupFCMToken}}>
+    <AuthContext.Provider value={{isAuthenticated, onboardingCompleted, login, logout, setupFCMToken, setonboardingstatus}}>
       {children}
     </AuthContext.Provider>
   );

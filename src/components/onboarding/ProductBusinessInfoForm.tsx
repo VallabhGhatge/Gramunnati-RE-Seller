@@ -16,6 +16,13 @@ interface DocumentFile {
     uri: string;
 }
 
+interface FieldErrors {
+    udyogAadhar?: string;
+    gstNumber?: string;
+    udyogAadharCertificate?: string;
+    gstCertificate?: string;
+}
+
 // Validation functions
 const validateUdyogAadhar = (value: string): string | null => {
     if (!value.trim()) {
@@ -41,48 +48,63 @@ const validateGSTNumber = (value: string): string | null => {
 const ProductBusinessInfoForm: React.FC = () => {
     const [udyogAadhar, setUdyogAadhar] = useState("")
     const [gstNumber, setGstNumber] = useState("")
-    const [udyogAadharError, setUdyogAadharError] = useState<string | undefined>(undefined)
-    const [gstNumberError, setGstNumberError] = useState<string | undefined>(undefined)
+    const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
     const { t } = useTranslation();
-    const [uploadProgress, setUploadProgress] = useState(0);
-    const [selectedFile, setSelectedFile] = useState<DocumentFile[] | null>(null);
+    
+    const [udyogAadharUploadProgress, setUdyogAadharUploadProgress] = useState(0);
+    const [gstUploadProgress, setGstUploadProgress] = useState(0);
+    const [selectedUdyogAadharFile, setSelectedUdyogAadharFile] = useState<DocumentFile[] | null>(null);
+    const [selectedGstFile, setSelectedGstFile] = useState<DocumentFile[] | null>(null);
+    
     const [saveBusinessDetails, { isLoading }] = useSaveBusinessDetailsMutation();
+
+    const clearErrors = () => {
+        setFieldErrors({});
+    };
 
     const handleUdyogAadharChange = (text: string) => {
         // Only allow digits
         const numericValue = text.replace(/[^0-9]/g, '');
         setUdyogAadhar(numericValue);
-        // Clear error when user starts typing
-        if (udyogAadharError) {
-            setUdyogAadharError(undefined);
+        if (fieldErrors.udyogAadhar) {
+            setFieldErrors(prev => ({ ...prev, udyogAadhar: undefined }));
         }
     };
 
     const handleGSTNumberChange = (text: string) => {
-        // Allow alphanumeric characters for GST
         const alphanumericValue = text.replace(/[^A-Za-z0-9]/g, '');
         setGstNumber(alphanumericValue);
-        // Clear error when user starts typing
-        if (gstNumberError) {
-            setGstNumberError(undefined);
+        if (fieldErrors.gstNumber) {
+            setFieldErrors(prev => ({ ...prev, gstNumber: undefined }));
         }
     };
 
     const handleUdyogAadharBlur = () => {
         const error = validateUdyogAadhar(udyogAadhar);
-        setUdyogAadharError(error || undefined);
+        if (error) {
+            setFieldErrors(prev => ({ ...prev, udyogAadhar: error }));
+        } else {
+            setFieldErrors(prev => ({ ...prev, udyogAadhar: undefined }));
+        }
     };
 
     const handleGSTNumberBlur = () => {
-        const error = validateGSTNumber(gstNumber);
-        setGstNumberError(error || undefined);
+        const error = gstNumber.trim() ? validateGSTNumber(gstNumber) : null;
+        if (error) {
+            setFieldErrors(prev => ({ ...prev, gstNumber: error }));
+        } else {
+            setFieldErrors(prev => ({ ...prev, gstNumber: undefined }));
+        }
     };
 
-    const handleFileSelect = (file: DocumentFile[]) => {
-        setSelectedFile(file);
-        setUploadProgress(0);
+    const handleUdyogAadharFileSelect = (file: DocumentFile[]) => {
+        setSelectedUdyogAadharFile(file);
+        setUdyogAadharUploadProgress(0);
+        if (fieldErrors.udyogAadharCertificate) {
+            setFieldErrors(prev => ({ ...prev, udyogAadharCertificate: undefined }));
+        }
         const interval = setInterval(() => {
-            setUploadProgress((prev) => {
+            setUdyogAadharUploadProgress((prev) => {
                 if (prev >= 100) {
                     clearInterval(interval);
                     return 100;
@@ -92,48 +114,114 @@ const ProductBusinessInfoForm: React.FC = () => {
         }, 500);
     };
 
-    const handleFileDelete = () => {
-        setSelectedFile(null);
-        setUploadProgress(0);
+    const handleUdyogAadharFileDelete = () => {
+        setSelectedUdyogAadharFile(null);
+        setUdyogAadharUploadProgress(0);
+    };
+
+    const handleGstFileSelect = (file: DocumentFile[]) => {
+        setSelectedGstFile(file);
+        setGstUploadProgress(0);
+        if (fieldErrors.gstCertificate) {
+            setFieldErrors(prev => ({ ...prev, gstCertificate: undefined }));
+        }
+        const interval = setInterval(() => {
+            setGstUploadProgress((prev) => {
+                if (prev >= 100) {
+                    clearInterval(interval);
+                    return 100;
+                }
+                return prev + 10;
+            });
+        }, 500);
+    };
+
+    const handleGstFileDelete = () => {
+        setSelectedGstFile(null);
+        setGstUploadProgress(0);
     };
 
     const handleSubmit = async () => {
-        // Validate all fields before submission
-        const udyogError = validateUdyogAadhar(udyogAadhar);
-        const gstError = validateGSTNumber(gstNumber);
+        clearErrors();
+        const validationErrors: FieldErrors = {};
         
-        setUdyogAadharError(udyogError || undefined);
-        setGstNumberError(gstError || undefined);
-
-        if (udyogError || gstError) {
-            return; // Don't submit if there are validation errors
+        const udyogError = validateUdyogAadhar(udyogAadhar);
+        if (udyogError) {
+            validationErrors.udyogAadhar = udyogError;
+        }
+        
+        const gstError = gstNumber.trim() ? validateGSTNumber(gstNumber) : null;
+        if (gstError) {
+            validationErrors.gstNumber = gstError;
+        }
+        if (!selectedUdyogAadharFile || selectedUdyogAadharFile.length === 0) {
+            validationErrors.udyogAadharCertificate = 'Udyog Aadhar certificate is required';
+        }
+        
+        if (Object.keys(validationErrors).length > 0) {
+            setFieldErrors(validationErrors);
+            return;
         }
 
         try {
-            if (!selectedFile?.[0]) {
-                return;
-            }
-
             const formData = new FormData();
             formData.append('udyogAadhar', udyogAadhar);
-            formData.append('gstNumber', gstNumber);
-            formData.append('businessCertificate', {
-                uri: selectedFile[0].uri,
-                type: selectedFile[0].type,
-                name: selectedFile[0].name,
+            if (gstNumber.trim()) {
+                formData.append('gstNumber', gstNumber);
+            }
+            formData.append('udyogAadharCertificate', {
+                uri: selectedUdyogAadharFile![0].uri,
+                type: selectedUdyogAadharFile![0].type,
+                name: selectedUdyogAadharFile![0].name,
             });
+        
+            if (selectedGstFile?.[0]) {
+                formData.append('gstCertificate', {
+                    uri: selectedGstFile[0].uri,
+                    type: selectedGstFile[0].type,
+                    name: selectedGstFile[0].name,
+                });
+            }
+            
             await saveBusinessDetails(formData).unwrap();
-        } catch (error) {
-            console.error('Failed to save business details:', error);
+            console.log('Business details saved successfully');
+        } catch (err: any) {
+            console.error('Failed to save business details:', err);
+            
+            if (err?.data?.s?.m?.errors) {
+                const errors = err.data.s.m.errors;
+                const newFieldErrors: FieldErrors = {};
+                if (errors.udyogAadhar) {
+                    newFieldErrors.udyogAadhar = errors.udyogAadhar[0];
+                }
+                if (errors.gstNumber) {
+                    newFieldErrors.gstNumber = errors.gstNumber[0];
+                }
+                if (errors.udyogAadharCertificate) {
+                    newFieldErrors.udyogAadharCertificate = errors.udyogAadharCertificate[0];
+                }
+                if (errors.gstCertificate) {
+                    newFieldErrors.gstCertificate = errors.gstCertificate[0];
+                }
+                
+                setFieldErrors(newFieldErrors);
+            } else {
+                setFieldErrors({
+                    udyogAadhar: 'Something went wrong. Please try again.'
+                });
+            }
         }
     };
 
     // Check if all required fields are filled and valid
-    const isFormValid = udyogAadhar.trim() !== '' && 
-                       gstNumber.trim() !== '' && 
-                       selectedFile && selectedFile.length > 0 &&
-                       !udyogAadharError &&
-                       !gstNumberError;
+    const isFormValid = udyogAadhar.trim() !== '' &&
+        gstNumber.trim() !== '' &&
+        selectedUdyogAadharFile && selectedUdyogAadharFile.length > 0 &&
+        !fieldErrors.udyogAadhar &&
+        !fieldErrors.gstNumber &&
+        !fieldErrors.udyogAadharCertificate &&
+        !fieldErrors.gstCertificate &&
+        udyogAadharUploadProgress >= 100;
 
     return (
         <KeyboardAvoidingView
@@ -152,7 +240,7 @@ const ProductBusinessInfoForm: React.FC = () => {
                         {
                             <View style={styles.stepStyle}>
                                 <Typography variant="textSm" style={styles.stepText}>
-                                    Step 03/06
+                                    Step 01/05
                                 </Typography>
                             </View>
                         }
@@ -174,10 +262,26 @@ const ProductBusinessInfoForm: React.FC = () => {
                         onChangeText={handleUdyogAadharChange}
                         placeholder={t('Enter your 12 digit udyam registration no.')}
                         style={styles.input}
-                        error={udyogAadharError}
+                        error={fieldErrors.udyogAadhar}
                         onBlur={handleUdyogAadharBlur}
                         keyboardType="numeric"
                     />
+
+                    <Typography variant="textSm" style={styles.fileUploadLabel}>{t('Upload udyog aadhar certificate')}</Typography>
+                    <View style={styles.uploadContainer}>
+                        <FileUpload
+                            onFileSelect={handleUdyogAadharFileSelect}
+                            maxSize={10}
+                            uploadProgress={udyogAadharUploadProgress}
+                            selectedFile={selectedUdyogAadharFile}
+                            onFileDelete={handleUdyogAadharFileDelete}
+                        />
+                        {fieldErrors.udyogAadharCertificate && (
+                            <Typography variant="textXs" style={styles.errorText}>
+                                {fieldErrors.udyogAadharCertificate}
+                            </Typography>
+                        )}
+                    </View>
 
                     <Typography variant="textSm" style={styles.label}>{t('GST number')}</Typography>
                     <Input
@@ -185,20 +289,25 @@ const ProductBusinessInfoForm: React.FC = () => {
                         onChangeText={handleGSTNumberChange}
                         placeholder={t('Enter your 15 digit GSTIN')}
                         style={styles.input}
-                        error={gstNumberError}
+                        error={fieldErrors.gstNumber}
                         onBlur={handleGSTNumberBlur}
                         autoCapitalize="characters"
                     />
 
-                    <Typography variant="textSm" style={styles.fileUploadLabel}>{t('Upload certificate')}</Typography>
+                    <Typography variant="textSm" style={styles.fileUploadLabel}>{t('Upload GST certificate')} (Optional)</Typography>
                     <View style={styles.uploadContainer}>
                         <FileUpload
-                            onFileSelect={handleFileSelect}
+                            onFileSelect={handleGstFileSelect}
                             maxSize={10}
-                            uploadProgress={uploadProgress}
-                            selectedFile={selectedFile}
-                            onFileDelete={handleFileDelete}
+                            uploadProgress={gstUploadProgress}
+                            selectedFile={selectedGstFile}
+                            onFileDelete={handleGstFileDelete}
                         />
+                        {fieldErrors.gstCertificate && (
+                            <Typography variant="textXs" style={styles.errorText}>
+                                {fieldErrors.gstCertificate}
+                            </Typography>
+                        )}
                     </View>
                     
                     <View style={styles.buttonContainer}>
@@ -206,7 +315,7 @@ const ProductBusinessInfoForm: React.FC = () => {
                             onPress={handleSubmit}
                             title={isLoading ? 'Saving...' : t('Next')}
                             loading={isLoading}
-                            disabled={isLoading || !isFormValid || !(uploadProgress>=100)}
+                            disabled={isLoading || !isFormValid}
                         />
                     </View>
                 </ScrollView>
@@ -265,5 +374,11 @@ const styles = StyleSheet.create({
     },
     input: {
         width: '100%',
+    },
+    errorText: {
+        color: theme.colors.error[500],
+        marginTop: 4,
+        marginBottom: 8,
+        fontWeight: '500',
     },
 });

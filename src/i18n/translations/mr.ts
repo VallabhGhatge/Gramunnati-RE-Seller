@@ -44,7 +44,9 @@ export default {
     city: 'शहर',
     selectCity: 'शहर निवडा',
     pincode: 'पिन कोड',
-    enterPincode: 'आपला पिन कोड टाका'
+    enterPincode: 'आपला पिन कोड टाका',
+    checkingPincode: 'पिन कोड तपासत आहे...',
+    pincodeNotServiceable: 'हा पिन कोड सेवा योग्य नाही'
   },
   success: {
     title: 'यशस्वी!',
@@ -93,5 +95,12 @@ export default {
       label: 'मराठी',
       description: 'शेतकऱ्यांचा विश्वास, आमचा प्राधान्य',
     },
+  },
+  products: {
+    manageProducts: 'उत्पादने व्यवस्थापित करा',
+    inventory: 'इन्व्हेंटरी',
+    otherSeller: 'इतर विक्रेता',
+    searchForProducts: 'उत्पादनांसाठी शोधा...',
+    addProduct: 'उत्पादन जोडा',
   },
 }; 

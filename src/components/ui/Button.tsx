@@ -43,7 +43,7 @@ const Button: React.FC<ButtonProps> = ({
         return {
           backgroundColor: 'transparent',
           borderWidth: 1,
-          borderColor: disabled ? 'rgba(7, 51, 24, 0.2)' : theme.colors.gray[200],
+          borderColor: disabled ? 'rgba(7, 51, 24, 0.2)' : theme.colors.primary[500],
         };
       case 'ghost':
         return {
@@ -109,7 +109,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   iconContainer: {
-    marginHorizontal: 8,
+    // paddingHorizontal: 8,
+    marginRight:8
   },
   text: {
     fontFamily: theme.typography.fontFamily.geist,

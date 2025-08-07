@@ -6,6 +6,7 @@ import theme from '../../theme'
 import { useTranslation } from 'react-i18next'
 import Input from '../ui/Input'
 import Button from '../ui/Button'
+import FileUpload from '../ui/FileUpload'
 import { useSaveBankDetailsMutation } from '../../redux/apis/onboarding.api'
 import { KeyboardAwareScrollView } from 'react-native-keyboard-aware-scroll-view'
 import { bankOptions } from '../../data/banks'
@@ -24,6 +25,8 @@ function BankDetailForm({ sellerType }: BankDetailFormProps) {
   const [accountNoError, setAccountNoError] = useState<string | undefined>()
   const [ifscError, setIfscError] = useState<string | undefined>()
   const [bankNameError, setBankNameError] = useState<string | undefined>()
+  const [cancelledChequeFile, setCancelledChequeFile] = useState<any>(null)
+  const [cancelledChequeUploadProgress, setCancelledChequeUploadProgress] = useState(0)
   const [saveBankDetails, { isLoading }] = useSaveBankDetailsMutation()
 
   // Validation functions
@@ -50,7 +53,8 @@ function BankDetailForm({ sellerType }: BankDetailFormProps) {
     !validateHolderName(holderName) &&
     !validateAccountNo(accountNo) &&
     !validateIfsc(ifsc) &&
-    !validateBankName(bankName);
+    !validateBankName(bankName) &&
+    cancelledChequeFile;
 
   const handleSubmit = async () => {
     // Validate all fields before submit
@@ -62,25 +66,44 @@ function BankDetailForm({ sellerType }: BankDetailFormProps) {
     setAccountNoError(accountNoErr);
     setIfscError(ifscErr);
     setBankNameError(bankNameErr);
-    if (holderNameErr || accountNoErr || ifscErr || bankNameErr) return;
+    if (holderNameErr || accountNoErr || ifscErr || bankNameErr || !cancelledChequeFile) return;
+    
     try {
-      await saveBankDetails({
-        data: {
-          r: {
-            holderName,
-            accountNo,
-            ifsc: ifsc.toUpperCase(),
-            bankName
-          }
-        },
-        sellerType
-      }).unwrap()
-      // Handle success - you might want to navigate to next step
+      const formData = new FormData();
+      formData.append('holderName', holderName);
+      formData.append('accountNo', accountNo);
+      formData.append('ifsc', ifsc.toUpperCase());
+      formData.append('bankName', bankName);
+      formData.append('cancelledCheque', {
+        uri: cancelledChequeFile.uri,
+        type: cancelledChequeFile.type || 'application/pdf',
+        name: cancelledChequeFile.name || 'cancelled_cheque.pdf',
+      });
+
+      await saveBankDetails({ formData, sellerType }).unwrap();
     } catch (error) {
-      // Handle error
       console.error('Failed to save bank details:', error)
     }
   }
+
+  const handleCancelledChequeSelect = (file: any[]) => {
+    setCancelledChequeFile(file[0]);
+    setCancelledChequeUploadProgress(0);
+    const interval = setInterval(() => {
+      setCancelledChequeUploadProgress((prev) => {
+        if (prev >= 100) {
+          clearInterval(interval);
+          return 100;
+        }
+        return prev + 10;
+      });
+    }, 500);
+  };
+
+  const handleCancelledChequeDelete = () => {
+    setCancelledChequeFile(null);
+    setCancelledChequeUploadProgress(0);
+  };
 
   return (
     <View style={{ flex: 1 , paddingHorizontal:6}}>
@@ -95,7 +118,7 @@ function BankDetailForm({ sellerType }: BankDetailFormProps) {
           <Logo1 height={100} width={60} />
           <View style={styles.stepStyle}>
             <Typography variant="textSm" style={styles.stepText}>
-             { sellerType === 'PRODUCT' ? 'Step 05/06' : 'Step 03/04'}
+             { sellerType === 'PRODUCT' ? 'Step 04/05' : 'Step 03/04'}
             </Typography>
           </View>
         </View>
@@ -164,6 +187,15 @@ function BankDetailForm({ sellerType }: BankDetailFormProps) {
           placeholder={t('Select bank')}
           style={styles.input}
           error={bankNameError}
+        />
+
+        <Typography variant="textSm" style={styles.label}>{t('Cancelled Cheque')}</Typography>
+        <FileUpload
+          onFileSelect={handleCancelledChequeSelect}
+          maxSize={10}
+          uploadProgress={cancelledChequeUploadProgress}
+          selectedFile={cancelledChequeFile ? [cancelledChequeFile] : null}
+          onFileDelete={handleCancelledChequeDelete}
         />
         
         <View style={styles.buttonContainer}>

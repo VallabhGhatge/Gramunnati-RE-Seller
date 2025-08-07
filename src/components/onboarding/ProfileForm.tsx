@@ -19,6 +19,13 @@ interface ProfileFormProps {
   }) => void;
 }
 
+interface FieldErrors {
+  firstName?: string;
+  lastName?: string;
+  email?: string;
+  sellerType?: string;
+}
+
 const SellerTypes: { key: 'PRODUCT' | 'SERVICE'; label: string; description: string }[] = [
   {
     key: 'PRODUCT',
@@ -38,12 +45,40 @@ const ProfileForm: React.FC = () => {
   const [email, setEmail] = useState('');
   const [sellerType, setSellerType] = useState<'PRODUCT' | 'SERVICE'>('PRODUCT');
   const [showSellerType, setShowSellerType] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const { t } = useTranslation();
   const [saveProfile, { isLoading }] = useSaveProfileMutation();
+
+  const clearErrors = () => {
+    setFieldErrors({});
+  };
 
   const handleContinue = async() => {
     if (!showSellerType) {
       setShowSellerType(true);
+      clearErrors();
+      return;
+    }
+    clearErrors();
+    
+    const validationErrors: FieldErrors = {};
+    
+    if (!firstName.trim()) {
+      validationErrors.firstName = 'First name is required';
+    }
+    
+    if (!lastName.trim()) {
+      validationErrors.lastName = 'Last name is required';
+    }
+    
+    if (!email.trim()) {
+      validationErrors.email = 'Email is required';
+    } else if (!/\S+@\S+\.\S+/.test(email)) {
+      validationErrors.email = 'Please enter a valid email address';
+    }
+    
+    if (Object.keys(validationErrors).length > 0) {
+      setFieldErrors(validationErrors);
       return;
     }
     
@@ -56,10 +91,52 @@ const ProfileForm: React.FC = () => {
       } }).unwrap();
       
       console.log('Profile saved successfully:', result);
-      // The cache will be automatically invalidated due to invalidatesTags in the API
-    } catch (err) {
+    } catch (err: any) {
       console.error('Failed to save profile:', err);
-      // You might want to show an error message to the user here
+      if (err?.data?.s?.m?.errors) {
+        const errors = err.data.s.m.errors;
+        const newFieldErrors: FieldErrors = {};
+        if (errors.firstName) {
+          newFieldErrors.firstName = errors.firstName[0];
+          setShowSellerType(false)
+        }
+        if (errors.lastName) {
+          newFieldErrors.lastName = errors.lastName[0];
+          setShowSellerType(false)
+        }
+        if (errors.email) {
+          newFieldErrors.email = errors.email[0];
+          setShowSellerType(false)
+        }
+        if (errors.sellerType) {
+          newFieldErrors.sellerType = errors.sellerType[0];
+        }
+        
+        setFieldErrors(newFieldErrors);
+      } else {
+        setFieldErrors({
+          email: 'Something went wrong. Please try again.'
+        });
+      }
+    }
+  };
+
+  const handleInputChange = (field: keyof FieldErrors, value: string) => {
+    // Clear error when user starts typing
+    if (fieldErrors[field]) {
+      setFieldErrors(prev => ({ ...prev, [field]: undefined }));
+    }
+    
+    switch (field) {
+      case 'firstName':
+        setFirstName(value);
+        break;
+      case 'lastName':
+        setLastName(value);
+        break;
+      case 'email':
+        setEmail(value);
+        break;
     }
   };
 
@@ -78,7 +155,7 @@ const ProfileForm: React.FC = () => {
             showSellerType && 
             <View style={styles.stepStyle}>
             <Typography variant="textSm" style={styles.stepText}>
-              Step 00/06
+              Step 00/05
             </Typography>
           </View>
           }
@@ -112,25 +189,34 @@ const ProfileForm: React.FC = () => {
             <Typography variant="textSm" style={styles.label}>{t('First name')}</Typography>
             <Input
               value={firstName}
-              onChangeText={setFirstName}
+              onChangeText={(text) => handleInputChange('firstName', text)}
               placeholder={t('Enter your first name')}
               style={styles.input}
+              error={fieldErrors.firstName}
+              keyboardType="default"
+              autoCapitalize="words"
             />
 
             <Typography variant="textSm" style={styles.label}>{t('Last Name')}</Typography>
             <Input
               value={lastName}
-              onChangeText={setLastName}
+              onChangeText={(text) => handleInputChange('lastName', text)}
               placeholder={t('Enter your last name')}
               style={styles.input}
+              error={fieldErrors.lastName}
+              keyboardType="default"
+              autoCapitalize="words"
             />
 
             <Typography variant="textSm" style={styles.label}>{t('Email')}</Typography>
             <Input
               value={email}
-              onChangeText={setEmail}
+              onChangeText={(text) => handleInputChange('email', text)}
               placeholder={t('Enter your email ID')}
               style={styles.input}
+              error={fieldErrors.email}
+              keyboardType="email-address"
+              autoCapitalize="none"
             />
           </>
         ) : (
@@ -141,9 +227,19 @@ const ProfileForm: React.FC = () => {
               label={lang.label}
               description={lang.description}
               checked={sellerType === lang.key}
-              onPress={() => setSellerType(lang.key)}
+              onPress={() => {
+                setSellerType(lang.key);
+                if (fieldErrors.sellerType) {
+                  setFieldErrors(prev => ({ ...prev, sellerType: undefined }));
+                }
+              }}
             />
           ))}
+          {fieldErrors.sellerType && (
+            <Typography variant="textXs" style={styles.errorText}>
+              {fieldErrors.sellerType}
+            </Typography>
+          )}
         </View>
         )}
         
@@ -151,7 +247,7 @@ const ProfileForm: React.FC = () => {
           <Button
             title={showSellerType ? (isLoading ? 'Saving...' : 'Submit') : 'Continue'}
             onPress={handleContinue}
-            disabled={!showSellerType && (!firstName || !lastName || !email) || isLoading}
+            disabled={!showSellerType && (!firstName.trim() || !lastName.trim() || !email.trim()) || isLoading}
             loading={isLoading}
           />
         </View>
@@ -212,6 +308,12 @@ const styles = StyleSheet.create({
     paddingVertical: 16,
     backgroundColor: 'white',
     marginTop: 'auto',
+  },
+  errorText: {
+    color: theme.colors.error[500],
+    marginTop: 4,
+    marginBottom: 8,
+    fontWeight: '500',
   }
 });
 

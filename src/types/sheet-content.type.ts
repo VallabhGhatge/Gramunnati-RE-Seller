@@ -1,13 +1,11 @@
 export enum SheetContentType{
-    LEAD_FORM = 'LEAD_FORM',
-    UPDATE_REQUIREMENT = 'UPDATE_REQUIREMENT',
-    INVENTORY_SHARE = 'INVENTORY_SHARE',
-    SCHEDULE_MEETING = 'SCHEDULE_MEETING',
-    SCHEDULE_CALL = 'SCHEDULE_CALL',
-    SCHEDULE_VISIT = 'SCHEDULE_VISIT',
     NONE = 'NONE',
-    LEAD_UPDATE = "LEAD_UPDATE",
-    SCHEDULE_BOOKING = "SCHEDULE_BOOKING",
-    PERSONALIZED_MESSAGE = 'PERSONALIZED_MESSAGE',
-    INVENTORY_APPLICATION= 'INVENTORY_APPLICATION'
+    DOCUMENT_UPLOAD = 'DOCUMENT_UPLOAD',
+    VARIANT_FORM = 'VARIANT_FORM'
+}
+
+export interface SheetConfig {
+  height?: 'small' | 'medium' | 'large' | 'full' | number; // number for custom height in percentage
+  showOverlay?: boolean;
+  closeOnOverlayPress?: boolean;
 }

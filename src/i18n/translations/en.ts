@@ -44,7 +44,9 @@ export default {
     city: 'City',
     selectCity: 'Select city',
     pincode: 'Pin code',
-    enterPincode: 'Enter your pincode'
+    enterPincode: 'Enter your pincode',
+    checkingPincode: 'Checking pincode...',
+    pincodeNotServiceable: 'This pincode is not serviceable'
   },
   success: {
     title: 'Success!',
@@ -93,5 +95,30 @@ export default {
       label: 'मराठी',
       description: 'शेतकऱ्यांचा विश्वास, आमचा प्राधान्य',
     },
+  },
+  categories: {
+    chooseWhat: 'Choose what',
+    youSell: 'you sell',
+    uploadCertificates: 'Upload certificates',
+    forYourProducts: 'for your products',
+    uploadGovernmentCertificates: 'Upload government certificates and additional product documents',
+    governmentCertificate: 'Government Certificate',
+    addAdditionalDocument: 'Upload other document',
+    addProductCertificate: 'Add a product certificate for',
+    documentName: 'File Name',
+    enterDocumentName: 'Enter file name',
+    uploadDocument: 'Upload File',
+    cancel: 'Cancel',
+    save: 'Save',
+    back: 'Back',
+    continue: 'Continue',
+    saving: 'Saving...',
+  },
+  products: {
+    manageProducts: 'Manage Products',
+    inventory: 'Inventory',
+    otherSeller: 'Other Seller',
+    searchForProducts: 'Search for products...',
+    addProduct: 'Add New Product',
   },
 }; 

@@ -1,19 +1,24 @@
 import React, { useState } from 'react';
 import { View, StyleSheet, TouchableOpacity, KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
 import Typography from '../ui/Typography';
-import { ProductCategory } from '../../types/onboarding';
+import { ProductCategory, CategoryDocuments, DocumentFile } from '../../types/onboarding';
 import Logo1 from '../../assets/icons/Logo1';
 import theme from '../../theme';
 import { useTranslation } from 'react-i18next';
 import LanguageCheckButton from '../common/LanguageCheckButton';
 import Button from '../ui/Button';
-import { useSaveCategoriesMutation } from '../../redux/apis/onboarding.api';
+import { useSaveCategoriesMutation, useUploadCertificateMutation } from '../../redux/apis/onboarding.api';
+import FileUpload from '../ui/FileUpload';
+import DownArrow from '../../assets/icons/DownArrow';
+import { useDispatch } from 'react-redux';
+import { openSheet } from '../../redux/slices/common.slice';
+import { SheetContentType } from '../../types/sheet-content.type';
 
 interface CategoriesFormProps {
   onSubmit: (categories: ProductCategory[]) => void;
 }
 
-const productCategories: { key: string; label: string; description: string }[] = [
+export const productCategories: { key: string; label: string; description: string }[] = [
   {
     key: 'SEEDS',
     label: 'Seeds',
@@ -32,9 +37,16 @@ const productCategories: { key: string; label: string; description: string }[] =
 ];
 
 const CategoriesForm: React.FC = () => {
+  const dispatch = useDispatch();
+  const [step, setStep] = useState<'select' | 'upload'>('select');
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
-  const [saveCategories, { isLoading }] = useSaveCategoriesMutation();
+  const [categoryDocuments, setCategoryDocuments] = useState<CategoryDocuments[]>([]);
+  const [currentCategory, setCurrentCategory] = useState<string>('');
+  const [expandedCategories, setExpandedCategories] = useState<Set<string>>(new Set());
+  const [saveCategories, { isLoading: isSaving }] = useSaveCategoriesMutation();
+  const [uploadCertificate, { isLoading: isUploading }] = useUploadCertificateMutation();
   const { t } = useTranslation();
+
   const toggleCategory = (category: string) => {
     setSelectedCategories((prev) =>
       prev.includes(category)
@@ -43,17 +55,261 @@ const CategoriesForm: React.FC = () => {
     );
   };
 
+  const toggleCategoryExpansion = (category: string) => {
+    setExpandedCategories(prev => {
+      const newSet = new Set(prev);
+      if (newSet.has(category)) {
+        newSet.delete(category);
+      } else {
+        newSet.add(category);
+      }
+      return newSet;
+    });
+  };
+
+  const handleNext = () => {
+    if (selectedCategories.length > 0) {
+      const initialCategoryDocuments: CategoryDocuments[] = selectedCategories.map(category => ({
+        category,
+        governmentCertificate: undefined,
+        additionalDocuments: [],
+      }));
+      setCategoryDocuments(initialCategoryDocuments);
+      setExpandedCategories(new Set(selectedCategories));
+      setStep('upload');
+    }
+  };
+
+  const handleGovernmentCertificateUpload = async (category: string, file: DocumentFile[]) => {
+    if (!file || file.length === 0) return;
+
+    try {
+      const formData = new FormData();
+      formData.append('name', `${category} Certificate`);
+      formData.append('type', 'GOVERNMENT_CERTIFICATE');
+      formData.append('category', category);
+      formData.append('file', {
+        uri: file[0].uri,
+        type: file[0].type || 'application/pdf',
+        name: file[0].name || 'certificate.pdf',
+      } as any);
+
+      const response = await uploadCertificate(formData).unwrap();
+      const certificateId = response.r.data.id;
+
+      setCategoryDocuments(prev => 
+        prev.map(doc => 
+          doc.category === category 
+            ? { 
+                ...doc, 
+                governmentCertificate: {
+                  file: file[0],
+                  uploadProgress: 100,
+                  certificateId
+                }
+              }
+            : doc
+        )
+      );
+    } catch (err) {
+      console.error('Failed to upload government certificate:', err);
+    }
+  };
+
+  const handleAdditionalDocument = (category: string) => {
+    setCurrentCategory(category);
+    dispatch(openSheet({
+      contentType: SheetContentType.DOCUMENT_UPLOAD,
+      contentProps: {
+        category,
+        onFileSelect: handleSaveAdditionalDocument,
+      },
+      config: {
+        height: 'large',
+      }
+    }));
+  };
+
+  const handleSaveAdditionalDocument = async (documentName: string, file: DocumentFile[]) => {
+    if (!file || file.length === 0) return;
+
+    try {
+      const formData = new FormData();
+      formData.append('name', documentName);
+      formData.append('type', 'PRODUCT_CERTIFICATE');
+      formData.append('category', currentCategory);
+      formData.append('file', {
+        uri: file[0].uri,
+        type: file[0].type || 'application/pdf',
+        name: file[0].name || 'document.pdf',
+      } as any);
+
+      const response = await uploadCertificate(formData).unwrap();
+      const certificateId = response.r.data.id;
+
+      setCategoryDocuments(prev => 
+        prev.map(doc => 
+          doc.category === currentCategory 
+            ? { 
+                ...doc, 
+                additionalDocuments: [
+                  ...doc.additionalDocuments,
+                  {
+                    name: documentName,
+                    file: file[0],
+                    uploadProgress: 100,
+                    certificateId
+                  }
+                ]
+              }
+            : doc
+        )
+      );
+    } catch (err) {
+      console.error('Failed to upload additional document:', err);
+    }
+  };
+
   const handleSubmit = async () => {
     try {
-      await saveCategories({ r: { productCategories: selectedCategories as ProductCategory[] } }).unwrap();
+      const categoriesData = categoryDocuments.map(doc => ({
+        category: doc.category,
+        governmentCertificateId: doc.governmentCertificate?.certificateId,
+        productCertificateIds: doc.additionalDocuments.map(d => d.certificateId).filter(Boolean) as number[],
+      }));
+
+      await saveCategories({ r: { categories: categoriesData } }).unwrap();
     } catch (err) {
       console.error('Failed to save categories:', err);
     }
-  }
+  };
+
+  const isUploadStepValid = categoryDocuments.every(doc => doc.governmentCertificate?.certificateId);
+
+  const renderSelectStep = () => (
+    <>
+      <Typography variant="displayMd" style={styles.title}>
+        {t('categories.chooseWhat')}{"\n"}
+        <Typography variant="displayMd" fontFamily="geist" style={styles.bold}>
+          {t('categories.youSell')}
+        </Typography>
+      </Typography>
+      <Typography variant="textSm" style={styles.subtitle}>
+        {t('This helps build trust with buyers and keeps your shop verified')}
+      </Typography>
+
+      <View style={{ marginTop: 24 }}>
+        {productCategories.map(cat => (
+          <LanguageCheckButton
+            key={cat.key}
+            label={cat.label}
+            description={cat.description}
+            checked={selectedCategories.includes(cat.key)}
+            onPress={() => toggleCategory(cat.key)}
+          />
+        ))}
+      </View>
+    </>
+  );
+
+    const renderUploadStep = () => (
+    <>
+      <Typography variant="displayMd" style={styles.title}>
+        {t('categories.uploadCertificates')}{"\n"}
+        <Typography variant="displayMd" fontFamily="geist" style={styles.bold}>
+          {t('categories.forYourProducts')}
+        </Typography>
+      </Typography>
+      <Typography variant="textSm" style={styles.subtitle}>
+        {t('categories.uploadGovernmentCertificates')}
+      </Typography>
+
+      <View style={{ marginTop: 12 }}>
+        {categoryDocuments.map((categoryDoc) => (
+          <View key={categoryDoc.category} style={styles.categorySection}>
+            <TouchableOpacity
+              style={styles.categoryHeader}
+              onPress={() => toggleCategoryExpansion(categoryDoc.category)}
+            >
+              <Typography variant="textMd" style={styles.categoryTitle}>
+                {productCategories.find(cat => cat.key === categoryDoc.category)?.label}
+              </Typography>
+              <DownArrow
+                style={[
+                  styles.expandIcon,
+                  { transform: [{ rotate: expandedCategories.has(categoryDoc.category) ? '180deg' : '0deg' }] }
+                ]}
+              />
+            </TouchableOpacity>
+            
+            {expandedCategories.has(categoryDoc.category) && (
+              <View style={styles.categoryContent}>
+                {/* Government Certificate */}
+                <Typography variant="textSm" style={styles.documentLabel}>
+                  {t('categories.governmentCertificate')} *
+                </Typography>
+                <FileUpload
+                  onFileSelect={(file) => handleGovernmentCertificateUpload(categoryDoc.category, file)}
+                  maxSize={10}
+                  uploadProgress={categoryDoc.governmentCertificate?.uploadProgress || 0}
+                  selectedFile={categoryDoc.governmentCertificate?.file ? [categoryDoc.governmentCertificate.file] : null}
+                  onFileDelete={() => {
+                    setCategoryDocuments(prev => 
+                      prev.map(doc => 
+                        doc.category === categoryDoc.category 
+                          ? { ...doc, governmentCertificate: undefined }
+                          : doc
+                      )
+                    );
+                  }}
+                />
+
+                {/* Additional Documents */}
+                {categoryDoc.additionalDocuments.map((doc, index) => (
+                  <View key={index} style={styles.additionalDocument}>
+                    <Typography variant="textSm" style={styles.documentLabel}>
+                      {doc.name}
+                    </Typography>
+                    <FileUpload
+                      onFileSelect={() => {}} // Already uploaded
+                      maxSize={10}
+                      uploadProgress={doc.uploadProgress}
+                      selectedFile={[doc.file]}
+                      onFileDelete={() => {
+                        setCategoryDocuments(prev => 
+                          prev.map(catDoc => 
+                            catDoc.category === categoryDoc.category 
+                              ? { 
+                                  ...catDoc, 
+                                  additionalDocuments: catDoc.additionalDocuments.filter((_, i) => i !== index)
+                                }
+                              : catDoc
+                          )
+                        );
+                      }}
+                    />
+                  </View>
+                ))}
+
+                {/* Add Additional Document Button */}
+                  <Button
+                  style={styles.addDocumentButton}
+                  variant='outline'
+                  title={t('categories.addAdditionalDocument')}
+                  onPress={() => handleAdditionalDocument(categoryDoc.category)}
+                  >
+                  </Button>
+              </View>
+            )}
+          </View>
+        ))}
+      </View>
+    </>
+  );
 
   return (
     <KeyboardAvoidingView
-      style={{ flex: 1, paddingHorizontal:6}}
+      style={{ flex: 1}}
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       keyboardVerticalOffset={Platform.OS === 'ios' ? 64 : 0}
     >
@@ -63,84 +319,48 @@ const CategoriesForm: React.FC = () => {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal:6}}>
             <Logo1 height={100} width={60} />
             {
               <View style={styles.stepStyle}>
                 <Typography variant="textSm" style={styles.stepText}>
-                  Step 01/06
+                  Step 03/05
                 </Typography>
               </View>
             }
           </View>
 
-          <Typography variant="displayMd" style={styles.title}>
-            {t('Choose what')}{"\n"}
-            <Typography variant="displayMd" fontFamily="geist" style={styles.bold}>
-              {t('you sell')}
-            </Typography>
-          </Typography>
-          <Typography variant="textSm" style={styles.subtitle}>
-            {t('This helps build trust with buyers and keeps your shop verified')}
-          </Typography>
-
-          <View style={{ marginTop: 24 }}>
-            {productCategories.map(cat => (
-              <LanguageCheckButton
-                key={cat.key}
-                label={cat.label}
-                description={cat.description}
-                checked={selectedCategories.includes(cat.key)}
-                onPress={() => toggleCategory(cat.key)}
-              />
-            ))}
-          </View>
+          {step === 'select' ? renderSelectStep() : renderUploadStep()}
           
-          <View style={styles.buttonContainer}>
-            <Button
-              title={isLoading ? 'Saving...' : 'Next'}
-              onPress={() => handleSubmit()}
-              disabled={selectedCategories.length === 0 || isLoading}
-              loading={isLoading}
-            />
-          </View>
+          {/* Buttons at end of content */}
+          {step === 'select' ? (
+            <View style={styles.buttonContainer}>
+              <Button
+                title={t('common.continue')}
+                onPress={handleNext}
+                disabled={selectedCategories.length === 0}
+              />
+            </View>
+          ) : (
+            <View style={styles.buttonContainer}>
+              <Button
+                title={t('categories.back')}
+                onPress={() => setStep('select')}
+                variant="outline"
+                style={styles.backButton}
+              />
+              <Button
+                title={isSaving ? t('categories.saving') : t('categories.continue')}
+                onPress={handleSubmit}
+                disabled={!isUploadStepValid || isSaving}
+                loading={isSaving}
+                style={styles.submitButton}
+              />
+            </View>
+          )}
         </ScrollView>
       </View>
     </KeyboardAvoidingView>
-    // <View style={styles.container}>
-    //   <Typography variant="displayMd" style={styles.title}>
-    //     Select Product Categories
-    //   </Typography>
-
-    //   <View style={styles.categories}>
-    //     {(['SEEDS', 'FERTILIZERS', 'PESTICIDES'] as ProductCategory[]).map((category) => (
-    //       <TouchableOpacity
-    //         key={category}
-    //         style={[
-    //           styles.category,
-    //           selectedCategories.includes(category) && styles.categorySelected,
-    //         ]}
-    //         onPress={() => toggleCategory(category)}
-    //       >
-    //         <Typography
-    //           variant="textMd"
-    //           style={[
-    //             styles.categoryText,
-    //             selectedCategories.includes(category) && styles.categoryTextSelected,
-    //           ]}
-    //         >
-    //           {category.charAt(0) + category.slice(1).toLowerCase()}
-    //         </Typography>
-    //       </TouchableOpacity>
-    //     ))}
-    //   </View>
-
-    //   <Button
-    //     title="Continue"
-    //     onPress={() => onSubmit(selectedCategories)}
-    //     disabled={selectedCategories.length === 0}
-    //   />
-    // </View>
   );
 };
 
@@ -170,7 +390,7 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     flexGrow: 1,
-    paddingBottom: 0,
+    minHeight: '100%',
   },
   stepStyle: {
     backgroundColor: theme.colors.gray[100],
@@ -184,21 +404,74 @@ const styles = StyleSheet.create({
   title: {
     color: theme.colors.gray[900],
     marginBottom: 4,
-    fontWeight: 'bold'
+    fontWeight: 'bold',
+    paddingHorizontal:6
   },
   subtitle: {
     color: theme.colors.gray[700],
     marginBottom: 12,
     fontWeight: 500,
+     paddingHorizontal:6
   },
   bold: {
     fontWeight: 'bold',
   },
   buttonContainer: {
     paddingVertical: 16,
-    backgroundColor: 'white',
+    paddingHorizontal: 16,
+    // backgroundColor: 'white',
     marginTop: 'auto',
-  }
+    gap: 8,
+    // borderTopWidth: 1,
+    // borderTopColor: theme.colors.gray[200],
+  },
+  backButton: {
+    flex: 1,
+  },
+  submitButton: {
+    flex: 1,
+  },
+  categorySection: {
+    marginBottom: 24,
+    // padding: 16,
+    backgroundColor: theme.colors.gray[50],
+    borderRadius: 12,
+  },
+  categoryHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    padding: 16,
+    backgroundColor: '#E9EAEB',
+    marginBottom:8
+  },
+  categoryContent: {
+    padding: 16,
+    paddingTop: 0,
+  },
+  categoryTitle: {
+    color: theme.colors.gray[900],
+    fontWeight: 'bold',
+    flex: 1,
+  },
+  expandIcon: {
+    marginLeft: 10,
+  },
+  documentLabel: {
+    color: theme.colors.gray[900],
+    fontWeight: 600,
+    marginBottom: 8,
+  },
+  additionalDocument: {
+    marginTop: 16,
+  },
+  addDocumentButton: {
+    marginTop: 16
+  },
+  addDocumentText: {
+    color: theme.colors.primary[600],
+    fontWeight: 600,
+  },
 });
 
 export default CategoriesForm; 

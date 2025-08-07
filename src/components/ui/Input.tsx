@@ -12,7 +12,7 @@ type InputProps = {
   style?: ViewStyle | TextStyle;
   secureTextEntry?: boolean;
   type?: 'text' | 'select' | 'phonenumber';
-  options?: { label: string; value: string }[];
+  options?: { key?: string, label: string; value: string }[];
   onSelect?: (value: string) => void;
   disabled?: boolean;
   onCountryChange?: (country: Country) => void;
@@ -21,6 +21,8 @@ type InputProps = {
   onBlur?: () => void;
   keyboardType?: 'default' | 'numeric' | 'email-address' | 'phone-pad';
   autoCapitalize?: 'none' | 'sentences' | 'words' | 'characters';
+  startIcon?: any;
+  multiline?: boolean;
 };
 
 const Input: React.FC<InputProps> = ({
@@ -39,6 +41,8 @@ const Input: React.FC<InputProps> = ({
   onBlur,
   keyboardType,
   autoCapitalize,
+  startIcon,
+  multiline
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [selectedCountry, setSelectedCountry] = useState<Country>(() => {
@@ -52,7 +56,7 @@ const Input: React.FC<InputProps> = ({
       <View style={[styles.selectContainer, style]}>
         <TouchableOpacity
           style={[
-            styles.input, 
+            styles.input,
             { justifyContent: 'space-between' },
             error && styles.inputError
           ]}
@@ -60,20 +64,27 @@ const Input: React.FC<InputProps> = ({
           activeOpacity={0.7}
           disabled={disabled}
         >
-          <Typography 
-            variant='textMd' 
-            style={[
-              styles.selectLabel, 
-              { 
-                color: value ? theme.colors.gray[900] : theme.colors.gray[500], 
-                maxWidth: '100%' as const 
-              }
-            ]} 
-            numberOfLines={1} 
-            ellipsizeMode="tail"
-          >
-            {selectedLabel}
-          </Typography>
+          <View style={styles.selectContent}>
+            {startIcon && (
+              <View style={styles.startIconContainer}>
+                {startIcon}
+              </View>
+            )}
+            <Typography
+              variant='textMd'
+              style={[
+                styles.selectLabel,
+                {
+                  color: value ? theme.colors.gray[900] : theme.colors.gray[500],
+                  maxWidth: '100%' as const
+                }
+              ]}
+              numberOfLines={1}
+              ellipsizeMode="tail"
+            >
+              {selectedLabel}
+            </Typography>
+          </View>
           <DownArrow />
         </TouchableOpacity>
 
@@ -89,8 +100,8 @@ const Input: React.FC<InputProps> = ({
           animationType="fade"
           onRequestClose={() => setIsOpen(false)}
         >
-          <TouchableOpacity 
-            style={styles.modalOverlay} 
+          <TouchableOpacity
+            style={styles.modalOverlay}
             onPress={() => setIsOpen(false)}
             activeOpacity={1}
           >
@@ -138,10 +149,16 @@ const Input: React.FC<InputProps> = ({
     return (
       <View>
         <View style={[
-          styles.input, 
+          styles.input,
           { paddingHorizontal: 0, paddingVertical: 0, alignItems: 'center', flexDirection: 'row' },
           error && styles.inputError
         ]}>
+          {startIcon && (
+            <View style={styles.startIconContainer}>
+              {startIcon}
+              start
+            </View>
+          )}
           <TouchableOpacity
             style={styles.countryPickerButton}
             onPress={() => !disabled && setCountryModalOpen(true)}
@@ -218,7 +235,14 @@ const Input: React.FC<InputProps> = ({
 
   return (
     <View>
+      {startIcon && (
+        <View style={styles.iconWrapper}>
+          {startIcon}
+        </View>
+      )}
       <TextInput
+        multiline={multiline ?? false}
+        numberOfLines={multiline ? 3 : 1}
         value={value}
         onChangeText={onChangeText}
         placeholder={placeholder}
@@ -226,9 +250,11 @@ const Input: React.FC<InputProps> = ({
           styles.input,
           {
             backgroundColor: theme.colors.gray[50],
-            color: value ? theme.colors.gray[900] : theme.colors.gray[500]
+            color: value ? theme.colors.gray[900] : theme.colors.gray[500],
+            paddingLeft: startIcon ? 42 : 12,
+            height: multiline ? 100 : 'auto',
+            textAlignVertical: multiline ? 'top' : 'center',
           },
-          error && styles.inputError,
           style
         ]}
         placeholderTextColor={theme.colors.gray[500]}
@@ -329,15 +355,28 @@ const styles = StyleSheet.create({
   optionText: {
     fontSize: theme.typography.variants.textSm.fontSize,
     color: theme.colors.gray[900],
-    fontWeight:500
+    fontWeight: 500
   },
   selectedOptionText: {
     color: theme.colors.primary[600],
-    fontWeight:700
+    fontWeight: 700
   },
-  selectLabel:{
-    fontWeight:400
-  }
+  selectLabel: {
+    fontWeight: 400
+  },
+  selectContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  startIconContainer: {
+    marginRight: 8,
+  },
+  iconWrapper: {
+    position: 'absolute',
+    left: 10,
+    zIndex: 1,
+    top: 10
+  },
 });
 
 export default Input; 

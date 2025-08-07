@@ -13,7 +13,7 @@ const getBaseRequest = () => ({
 export const onboardingApi = createApi({
   reducerPath: 'onboardingApi',
   baseQuery: fetchBaseQuery({
-    baseUrl: 'http://ec2-3-111-52-145.ap-south-1.compute.amazonaws.com:3000/seller',
+    baseUrl: 'http://ec2-3-111-35-45.ap-south-1.compute.amazonaws.com:3000/seller',
     prepareHeaders: (headers) => {
       const token = storage.getString('accessToken');
       if (token) {
@@ -160,23 +160,19 @@ export const onboardingApi = createApi({
       },
     }),
 
-    saveBankDetails: builder.mutation<OnboardingStepResponse, { data: Omit<BankDetailsRequest, 'md'>, sellerType: string }>({
-      query: ({ data, sellerType }) => {
-        const request = {
-          ...getBaseRequest(),
-          r: data.r,
-        };
+    saveBankDetails: builder.mutation<OnboardingStepResponse, { formData: FormData, sellerType: string }>({
+      query: ({ formData, sellerType }) => {
         const url = sellerType === 'SERVICE' 
           ? '/onboarding/service/bank-details' 
           : '/onboarding/product/bank-details';
         
-        console.log('🔵 Save Bank Details Request:', JSON.stringify(request, null, 2));
+        console.log('🔵 Save Bank Details Request');
         console.log('🔵 Using URL:', url);
         
         return {
           url,
           method: 'POST',
-          body: request,
+          body: formData,
         };
       },
       invalidatesTags: ['OnboardingStep'],
@@ -241,6 +237,26 @@ export const onboardingApi = createApi({
       },
     }),
 
+    uploadCertificate: builder.mutation<any, FormData>({
+      query: (formData) => {
+        console.log('🔵 Upload Certificate Request');
+        return {
+          url: 'http://ec2-3-111-35-45.ap-south-1.compute.amazonaws.com:3000/files/upload-certificate',
+          method: 'POST',
+          body: formData,
+          // Don't set Content-Type header, it will be set automatically for FormData
+        };
+      },
+      async onQueryStarted(_, { queryFulfilled }) {
+        try {
+          const { data } = await queryFulfilled;
+          console.log('✅ Upload Certificate Response:', JSON.stringify(data, null, 2));
+        } catch (error) {
+          console.error('❌ Upload Certificate Error:', error);
+        }
+      },
+    }),
+
     saveClinicDetails: builder.mutation<OnboardingStepResponse, Omit<ClinicDetailsRequest, 'md'>>({
       query: (data) => {
         const request = {
@@ -264,6 +280,48 @@ export const onboardingApi = createApi({
         }
       },
     }),
+
+    checkPincodeServiceability: builder.query<{ r: { data: boolean }, s: { s: boolean, m: string, c: number } }, string>({
+      query: (pincode) => {
+        console.log('🔵 Check Pincode Serviceability Request:', pincode);
+        return {
+          url: `http://ec2-3-111-35-45.ap-south-1.compute.amazonaws.com:3000/pincodes/${pincode}/check`,
+          method: 'GET',
+          headers: {
+            'accept': '*/*',
+          },
+        };
+      },
+      async onQueryStarted(_, { queryFulfilled }) {
+        try {
+          const { data } = await queryFulfilled;
+          console.log('✅ Check Pincode Serviceability Response:', JSON.stringify(data, null, 2));
+        } catch (error) {
+          console.error('❌ Check Pincode Serviceability Error:', error);
+        }
+      },
+    }),
+
+    getPincodeDetails: builder.query<{ r: { data: { state: string, district: string, pincode: string } }, s: { s: boolean, m: string, c: number } }, string>({
+      query: (pincode) => {
+        console.log('🔵 Get Pincode Details Request:', pincode);
+        return {
+          url: `http://ec2-3-111-35-45.ap-south-1.compute.amazonaws.com:3000/pincodes/${pincode}/validate`,
+          method: 'GET',
+          headers: {
+            'accept': '*/*',
+          },
+        };
+      },
+      async onQueryStarted(_, { queryFulfilled }) {
+        try {
+          const { data } = await queryFulfilled;
+          console.log('✅ Get Pincode Details Response:', JSON.stringify(data, null, 2));
+        } catch (error) {
+          console.error('❌ Get Pincode Details Error:', error);
+        }
+      },
+    }),
   }),
 });
 
@@ -277,5 +335,8 @@ export const {
   useSaveBankDetailsMutation,
   useSaveOperatingHoursMutation,
   useUploadServiceDocumentsMutation,
+  useUploadCertificateMutation,
   useSaveClinicDetailsMutation,
+  useCheckPincodeServiceabilityQuery,
+  useGetPincodeDetailsQuery,
 } = onboardingApi; 

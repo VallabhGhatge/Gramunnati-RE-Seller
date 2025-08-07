@@ -1,5 +1,5 @@
 import { createSlice } from '@reduxjs/toolkit';
-import { SheetContentType } from '../../types/sheet-content.type';
+import { SheetContentType, SheetConfig } from '../../types/sheet-content.type';
 
 
 export interface CommonState {
@@ -7,6 +7,7 @@ export interface CommonState {
     isOpen: boolean;
     contentType: SheetContentType;
     contentProps: any;
+    config: SheetConfig;
   };
 }
 
@@ -15,6 +16,11 @@ export const initialState: CommonState = {
     isOpen: false,
     contentType: SheetContentType.NONE, 
     contentProps: {},
+    config: {
+      height: 'medium',
+      showOverlay: true,
+      closeOnOverlayPress: true,
+    },
   }
 };
 
@@ -29,11 +35,17 @@ const commonSlice = createSlice({
       };
     },
     openSheet: (state, action) => {
-      const { contentType, contentProps = {} } = action.payload;
+      const { contentType, contentProps = {}, config = {} } = action.payload;
       state.bottomSheet = {
         isOpen: true,
         contentType,
         contentProps,
+        config: {
+          height: 'medium',
+          showOverlay: true,
+          closeOnOverlayPress: true,
+          ...config,
+        },
       };
     },
     closeSheet: (state) => {

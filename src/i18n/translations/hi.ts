@@ -44,7 +44,9 @@ export default {
     city: 'शहर',
     selectCity: 'शहर चुनें',
     pincode: 'पिन कोड',
-    enterPincode: 'अपना पिन कोड दर्ज करें'
+    enterPincode: 'अपना पिन कोड दर्ज करें',
+    checkingPincode: 'पिन कोड जांच रहा है...',
+    pincodeNotServiceable: 'यह पिन कोड सेवा योग्य नहीं है'
   },
   success: {
     title: 'सफलता!',
@@ -93,5 +95,12 @@ export default {
       label: 'मराठी',
       description: 'शेतकऱ्यांचा विश्वास, आमचा प्राधान्य',
     },
+  },
+  products: {
+    manageProducts: 'उत्पाद प्रबंधित करें',
+    inventory: 'इन्वेंटरी',
+    otherSeller: 'अन्य विक्रेता',
+    searchForProducts: 'उत्पादों के लिए खोजें...',
+    addProduct: 'उत्पाद जोड़ें',
   },
 }; 
