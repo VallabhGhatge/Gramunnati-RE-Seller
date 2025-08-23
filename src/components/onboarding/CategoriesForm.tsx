@@ -125,7 +125,7 @@ const CategoriesForm: React.FC = () => {
         onFileSelect: handleSaveAdditionalDocument,
       },
       config: {
-        height: 'large',
+        height: 'medium',
       }
     }));
   };

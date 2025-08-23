@@ -6,6 +6,7 @@ import authSlice from './slices/authSlice';
 import commonSlice from './slices/common.slice';
 import { authApi } from './apis/auth.api';
 import { onboardingApi } from './apis/onboarding.api';
+import { productApi } from './apis/product.api';
 
 // Enhanced Redux storage adapter for MMKV
 const reduxStorage = {
@@ -45,7 +46,7 @@ const apiPersistConfig = {
 const rootPersistConfig = {
   key: 'root',
   storage: reduxStorage,
-  blacklist: [authApi.reducerPath, onboardingApi.reducerPath, 'common'], // Exclude APIs and common from root persist
+  blacklist: [authApi.reducerPath, onboardingApi.reducerPath, productApi.reducerPath, 'common'], // Exclude APIs and common from root persist
   version: 1, // Version helps with migrations
   migrate: (state: any) => {
     // Migration logic if needed
@@ -58,7 +59,8 @@ const appReducer = combineReducers({
     auth: authSlice,
     common: commonSlice,
     [authApi.reducerPath]: authApi.reducer,
-    [onboardingApi.reducerPath]: onboardingApi.reducer
+    [onboardingApi.reducerPath]: onboardingApi.reducer,
+    [productApi.reducerPath]: productApi.reducer
 });
 
 // Root reducer with reset capability
@@ -88,7 +90,7 @@ export const store = configureStore({
       serializableCheck: {
         ignoredActions: [FLUSH, REHYDRATE, PAUSE, PERSIST, PURGE, REGISTER]
       }
-    }).concat(authApi.middleware, onboardingApi.middleware),
+    }).concat(authApi.middleware, onboardingApi.middleware, productApi.middleware),
   devTools: process.env.NODE_ENV !== 'production',
 });
 

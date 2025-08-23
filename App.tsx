@@ -10,6 +10,7 @@ import {GestureHandlerRootView} from 'react-native-gesture-handler';
 import {PersistGate} from 'redux-persist/integration/react';
 import {NetworkConnectionProvider} from './src/context/NetworkConnectionProvider';
 import {StatusBarProvider} from './src/context/StatusBarContext';
+import UserDataInitializer from './src/components/common/UserDataInitializer';
 import './src/i18n'; // Import i18n configuration
 
 enableScreens();
@@ -29,7 +30,9 @@ const App = () => {
                       showOnlineStatus={true}
                       offlineText="No Internet Connection Available"
                       onlineText="Connection Restored">
-                      <AppNavigator />
+                      <UserDataInitializer>
+                        <AppNavigator />
+                      </UserDataInitializer>
                     </NetworkConnectionProvider>
                   </StatusBarProvider>
                 </SafeAreaProvider>

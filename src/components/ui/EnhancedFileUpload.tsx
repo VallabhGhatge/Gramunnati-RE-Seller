@@ -1,105 +1,209 @@
-import React, { useState } from 'react';
-import { View, StyleSheet, TouchableOpacity } from 'react-native';
+import React, { useState, useEffect } from 'react';
+import { View, StyleSheet, TouchableOpacity, Image, Dimensions } from 'react-native';
+import { pick, type DocumentPickerResponse } from '@react-native-documents/picker';
 import Typography from './Typography';
 import theme from '../../theme';
-import DownArrow from '../../assets/icons/DownArrow';
-import { useDispatch } from 'react-redux';
-import { openSheet } from '../../redux/slices/common.slice';
-import { SheetContentType } from '../../types/sheet-content.type';
-import FileUpload from './FileUpload';
+import UploadIcon from '../icons/UploadIcon';
+import DocumentIcon from '../icons/DocumentIcon';
+import TrashIcon from '../icons/TrashIcon';
 
+interface DocumentFile {
+  name: string;
+  size: number;
+  type: string;
+  uri: string;
+}
 
-const EnhancedFileUpload: React.FC<any> = ({
+interface EnhancedFileUploadProps {
+  onFileSelect: (files: DocumentFile[]) => void;
+  maxSize?: number; // in MB
+  allowedTypes?: string[];
+  selectedFiles?: DocumentFile[] | null;
+  onFileDelete?: (index: number) => void;
+}
+
+const { width: screenWidth } = Dimensions.get('window');
+
+const EnhancedFileUpload: React.FC<EnhancedFileUploadProps> = ({
   onFileSelect,
   maxSize = 10,
   allowedTypes = ['application/pdf', 'image/jpeg', 'image/jpg', 'image/png'],
-  uploadProgress = 0,
-  selectedFile = null,
+  selectedFiles = [],
   onFileDelete,
-  category = '',
-  title = 'For pesticides',
-  showAdditionalButton = true,
-  onAdditionalDocument,
-  additionalFiles = [],
 }) => {
-  const [isExpanded, setIsExpanded] = useState(true);
-  const dispatch = useDispatch();
+  const [error, setError] = useState<string | null>(null);
+  const [uploadProgress, setUploadProgress] = useState<{ [key: string]: number }>({});
 
-  const handleAdditionalDocument = () => {
-    dispatch(openSheet({
-      contentType: SheetContentType.DOCUMENT_UPLOAD,
-      contentProps: {
-        category,
-        onFileSelect: onAdditionalDocument,
-        existingFiles: additionalFiles,
-        maxSize,
-        allowedTypes,
+  const handleFilePick = async () => {
+    setError(null);
+    
+    try {
+      const result = await pick({
+        type: allowedTypes,
+        allowMultiple: true,
+      });
+
+      if (result && result.length > 0) {
+        const newFiles: DocumentFile[] = result.map(file => ({
+          name: file.name || '',
+          size: file.size || 0,
+          type: file.type || '',
+          uri: file.uri || '',
+        }));
+
+        // Check file sizes
+        for (const file of newFiles) {
+          const fileSizeInMB = (file.size || 0) / (1024 * 1024);
+          if (fileSizeInMB > maxSize) {
+            setError(`File ${file.name} size must be less than ${maxSize}MB`);
+            return;
+          }
+        }
+
+        setError(null);
+        
+        // Simulate upload progress for new files
+        newFiles.forEach(file => {
+          simulateUploadProgress(file.uri);
+        });
+
+        // Add new files to existing ones
+        const updatedFiles = [...(selectedFiles || []), ...newFiles];
+        onFileSelect(updatedFiles);
       }
-    }));
+    } catch (err: any) {
+      if (err.code !== 'DOCUMENT_PICKER_CANCELED') {
+        setError('Error selecting file');
+        console.error('Error picking document:', err);
+      }
+    }
   };
 
-  return (
-    <View style={styles.container}>
-      {/* Header Section */}
-      <TouchableOpacity 
-        style={styles.headerSection} 
-        onPress={() => setIsExpanded(!isExpanded)}
-      >
-        <Typography variant="textMd" style={styles.headerTitle}>
-          {title}
-        </Typography>
-        <DownArrow 
-          style={[
-            styles.expandIcon, 
-            { transform: [{ rotate: isExpanded ? '180deg' : '0deg' }] }
-          ]} 
-        />
-      </TouchableOpacity>
+  const simulateUploadProgress = (fileUri: string) => {
+    setUploadProgress(prev => ({ ...prev, [fileUri]: 0 }));
+    
+    const interval = setInterval(() => {
+      setUploadProgress(prev => {
+        const currentProgress = prev[fileUri] || 0;
+        if (currentProgress >= 100) {
+          clearInterval(interval);
+          return prev;
+        }
+        return { ...prev, [fileUri]: currentProgress + 10 };
+      });
+    }, 200);
+  };
 
-      {/* Content Section */}
-      {isExpanded && (
-        <View style={styles.contentSection}>
-          {/* Use the existing FileUpload component */}
-          <FileUpload
-            onFileSelect={onFileSelect}
-            maxSize={maxSize}
-            allowedTypes={allowedTypes}
-            uploadProgress={uploadProgress}
-            selectedFile={selectedFile}
-            onFileDelete={onFileDelete}
-          />
-          
-          {/* Additional Document Button */}
-          {showAdditionalButton && (
-            <TouchableOpacity 
-              style={styles.additionalButton}
-              onPress={handleAdditionalDocument}
-            >
-              <Typography variant="textMd" style={styles.additionalButtonText}>
-                Upload other document
-              </Typography>
-            </TouchableOpacity>
-          )}
+  const handleDeleteFile = (index: number) => {
+    const updatedFiles = selectedFiles?.filter((_, i) => i !== index) || [];
+    onFileSelect(updatedFiles);
+    if (onFileDelete) {
+      onFileDelete(index);
+    }
+  };
 
-          {/* Display Additional Files */}
-          {additionalFiles && additionalFiles.length > 0 && (
-            <View style={styles.additionalFilesContainer}>
-              <Typography variant="textSm" style={styles.additionalFilesTitle}>
-                Additional Documents ({additionalFiles.length})
-              </Typography>
-              {additionalFiles.map((file:any, index:any) => (
-                <View key={index} style={styles.additionalFileItem}>
-                  <Typography variant="textXs" style={styles.additionalFileName}>
-                    {file.name}
-                  </Typography>
-                  <Typography variant="textXs" style={styles.additionalFileSize}>
-                    {Math.floor((file.size || 0) / 1024)} KB
-                  </Typography>
-                </View>
-              ))}
+  const handleDeleteFirstFile = () => {
+    // Since we only show the first file, deleting it removes the first file
+    const updatedFiles = selectedFiles?.slice(1) || [];
+    onFileSelect(updatedFiles);
+    if (onFileDelete) {
+      onFileDelete(0);
+    }
+  };
+
+  const isImageFile = (file: DocumentFile) => {
+    return file.type.startsWith('image/');
+  };
+
+    const renderUploadedFile = (file: DocumentFile, index: number, customDeleteHandler?: () => void) => {
+    const progress = uploadProgress[file.uri] || 0;
+    const isCompleted = progress >= 100;
+
+    return (
+      <View key={file.uri} style={styles.uploadedFileContainer}>
+        <View style={styles.filePreview}>
+          {isImageFile(file) ? (
+            <Image source={{ uri: file.uri }} style={styles.imagePreview} />
+          ) : (
+            <View style={styles.documentPreview}>
+              <DocumentIcon size={24} color={theme.colors.gray[600]} />
             </View>
           )}
         </View>
+        
+        {!isCompleted && (
+          <View style={styles.progressOverlay}>
+            <View style={styles.progressBar}>
+              <View style={[styles.progressFill, { width: `${progress}%` }]} />
+            </View>
+            <Typography variant="textXs" style={styles.progressText}>
+              {progress}%
+            </Typography>
+          </View>
+        )}
+        
+        <TouchableOpacity 
+          style={styles.deleteButton}
+          onPress={customDeleteHandler || (() => handleDeleteFile(index))}
+        >
+          <TrashIcon size={16} color="#FFFFFF" />
+        </TouchableOpacity>
+      </View>
+    );
+  };
+
+  const renderUploadArea = (isReplacing = false) => (
+    <TouchableOpacity 
+      style={[styles.uploadArea, error && styles.uploadAreaError]} 
+      onPress={handleFilePick}
+    >
+      <UploadIcon size={24} color={theme.colors.gray[600]} />
+      <Typography variant="textMd" style={styles.uploadText}>
+        {isReplacing ? 'Click to replace' : 'Click to upload'}
+      </Typography>
+      <Typography variant="textSm" style={styles.supportedText}>
+        PDF or JPG (max. {maxSize}MB)
+      </Typography>
+    </TouchableOpacity>
+  );
+
+  return (
+    <View style={styles.container}>
+      {!selectedFiles || selectedFiles.length === 0 ? (
+        // Full width upload when no files
+        <View style={styles.fullWidthUpload}>
+          {renderUploadArea(false)}
+        </View>
+      ) : (
+        // Split layout when files exist
+        <View style={styles.mainContent}>
+          {/* Left side - Uploaded file preview (30% width) */}
+          <View style={styles.uploadedFilesSection}>
+            <View style={styles.uploadedFilesContainer}>
+              {renderUploadedFile(selectedFiles[0], 0, handleDeleteFirstFile)}
+            </View>
+            
+            {/* File count badge */}
+            {selectedFiles.length > 1 && (
+              <View style={styles.fileCountBadge}>
+                <Typography variant="textXs" style={styles.fileCountText}>
+                  {selectedFiles.length}
+                </Typography>
+              </View>
+            )}
+          </View>
+
+          {/* Right side - Upload area (70% width) */}
+          <View style={styles.uploadSection}>
+            {renderUploadArea(true)}
+          </View>
+        </View>
+      )}
+      
+      {error && (
+        <Typography variant="textXs" style={styles.errorText}>
+          {error}
+        </Typography>
       )}
     </View>
   );
@@ -108,69 +212,134 @@ const EnhancedFileUpload: React.FC<any> = ({
 const styles = StyleSheet.create({
   container: {
     width: '100%',
-    backgroundColor: '#FFFFFF',
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: theme.colors.gray[200],
-    overflow: 'hidden',
   },
-  headerSection: {
+  fullWidthUpload: {
+    width: '100%',
+  },
+  mainContent: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    backgroundColor: theme.colors.gray[50],
-    borderBottomWidth: 1,
-    borderBottomColor: theme.colors.gray[200],
+    gap: 12,
   },
-  headerTitle: {
-    color: theme.colors.gray[900],
-    fontWeight: '600',
+  uploadedFilesSection: {
+    width: '30%',
+    position: 'relative',
   },
-  expandIcon: {
-    color: theme.colors.gray[600],
-  },
-  contentSection: {
-    padding: 16,
-  },
-  additionalButton: {
-    borderWidth: 1,
-    borderColor: theme.colors.primary[600],
+  uploadedFilesContainer: {
+    backgroundColor: theme.colors.gray[100],
     borderRadius: 8,
-    paddingVertical: 12,
-    paddingHorizontal: 16,
-    alignItems: 'center',
-    backgroundColor: '#FFFFFF',
-    marginTop: 12,
+    padding: 8,
+    minHeight: 120,
   },
-  additionalButtonText: {
-    color: theme.colors.primary[600],
-    fontWeight: '600',
-  },
-  additionalFilesContainer: {
-    marginTop: 12,
-    padding: 12,
-    backgroundColor: theme.colors.gray[50],
-    borderRadius: 8,
-  },
-  additionalFilesTitle: {
-    color: theme.colors.gray[700],
-    fontWeight: '600',
+  uploadedFileContainer: {
+    position: 'relative',
     marginBottom: 8,
   },
-  additionalFileItem: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
+  filePreview: {
+    width: '100%',
+    height: 80,
+    borderRadius: 6,
+    overflow: 'hidden',
+    backgroundColor: '#FFFFFF',
+  },
+  imagePreview: {
+    width: '100%',
+    height: '100%',
+    resizeMode: 'cover',
+  },
+  documentPreview: {
+    width: '100%',
+    height: '100%',
     alignItems: 'center',
-    paddingVertical: 4,
+    justifyContent: 'center',
+    backgroundColor: theme.colors.gray[50],
   },
-  additionalFileName: {
-    color: theme.colors.gray[600],
-    flex: 1,
+  progressOverlay: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 6,
   },
-  additionalFileSize: {
+  progressBar: {
+    width: '80%',
+    height: 4,
+    backgroundColor: theme.colors.gray[300],
+    borderRadius: 2,
+    overflow: 'hidden',
+  },
+  progressFill: {
+    height: '100%',
+    backgroundColor: theme.colors.success[600],
+  },
+     progressText: {
+     color: '#FFFFFF',
+     marginTop: 4,
+     fontWeight: '600',
+   },
+  deleteButton: {
+    position: 'absolute',
+    top: 4,
+    right: 4,
+    backgroundColor: theme.colors.error[500],
+    borderRadius: 12,
+    width: 24,
+    height: 24,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  fileCountBadge: {
+    position: 'absolute',
+    top: -8,
+    right: -8,
+    backgroundColor: theme.colors.primary[800],
+    borderRadius: 12,
+    width: 24,
+    height: 24,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 2,
+         borderColor: '#FFFFFF',
+  },
+     fileCountText: {
+     color: '#FFFFFF',
+     fontWeight: 'bold',
+   },
+  uploadSection: {
+    width: '70%',
+  },
+  uploadArea: {
+    borderWidth: 1,
+    borderColor: theme.colors.gray[300],
+    borderStyle: 'solid',
+    borderRadius: 8,
+    padding: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#FFFFFF',
+    height: 120,
+  },
+  uploadAreaError: {
+    borderColor: theme.colors.error[300],
+  },
+  uploadText: {
+    color: theme.colors.primary[800],
+    marginTop: 8,
+    fontWeight: '800',
+  },
+  supportedText: {
     color: theme.colors.gray[500],
+    marginTop: 4,
+    fontWeight: 400,
+  },
+  errorText: {
+    color: theme.colors.error[500],
+    marginTop: 8,
+    fontWeight: 500,
   },
 });
 

@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { View, StyleSheet, ScrollView, KeyboardAvoidingView, Platform, TouchableOpacity, Animated } from 'react-native';
+import React, { useState, useEffect } from 'react';
+import { View, StyleSheet, ScrollView, KeyboardAvoidingView, Platform, TouchableOpacity, Animated, Alert } from 'react-native';
 import Typography from './Typography';
 import theme from '../../theme';
 import { useTranslation } from 'react-i18next';
@@ -7,15 +7,27 @@ import Input from './Input';
 import Button from './Button';
 import { useDispatch } from 'react-redux';
 import { closeSheet } from '../../redux/slices/common.slice';
-import FileUpload from './FileUpload';
+import EnhancedFileUpload from './EnhancedFileUpload';
+import { useCreateVariantMutation } from '../../redux/apis/product.api';
+
+interface DocumentFile {
+  name: string;
+  size: number;
+  type: string;
+  uri: string;
+}
 
 interface VariantFormProps {
   onSave?: (variant: any) => void;
+  productId?: number;
+  variantData?: any; // For edit mode - existing variant data
+  isEditMode?: boolean; // Flag to indicate if this is edit mode
 }
 
-const VariantForm: React.FC<VariantFormProps> = ({ onSave }) => {
+const VariantForm: React.FC<VariantFormProps> = ({ onSave, productId, variantData, isEditMode = false }) => {
   const { t } = useTranslation();
   const dispatch = useDispatch();
+  const [createVariant, { isLoading: isCreating }] = useCreateVariantMutation();
   const [variantName, setVariantName] = useState('');
   const [price, setPrice] = useState('');
   const [description, setDescription] = useState('');
@@ -24,6 +36,38 @@ const VariantForm: React.FC<VariantFormProps> = ({ onSave }) => {
   const [isLoading, setIsLoading] = useState(false);
   const [isActive, setIsActive] = useState(true);
   const [switchAnimation] = useState(new Animated.Value(isActive ? 1 : 0));
+  const [selectedFile, setSelectedFile] = useState<DocumentFile[] | null>(null);
+
+  // Prefill form data when in edit mode
+  useEffect(() => {
+    console.log('🔵 VariantForm - useEffect triggered:', { isEditMode, variantData });
+    if (isEditMode && variantData) {
+      console.log('🔵 VariantForm - Prefilling data:', variantData);
+      console.log('🔵 VariantForm - variantName:', variantData.variantName || variantData.name);
+      console.log('🔵 VariantForm - price:', variantData.price);
+      console.log('🔵 VariantForm - description:', variantData.description);
+      console.log('🔵 VariantForm - stock:', variantData.stock);
+      console.log('🔵 VariantForm - tags:', variantData.tags);
+      
+      setVariantName(variantData.variantName || variantData.name || '');
+      setPrice(variantData.price?.toString() || '');
+      setDescription(variantData.description || '');
+      setStock(variantData.stock?.toString() || '');
+      setTags(variantData.tags ? (Array.isArray(variantData.tags) ? variantData.tags.join(', ') : variantData.tags) : '');
+      setIsActive(variantData.isActive !== false);
+      
+      // Handle existing files if any
+      if (variantData.variantFiles && variantData.variantFiles.length > 0) {
+        const existingFiles = variantData.variantFiles.map((file: any) => ({
+          name: file.name || 'existing-file',
+          size: file.size || 0,
+          type: file.type || 'image/jpeg',
+          uri: file.url || file.uri,
+        }));
+        setSelectedFile(existingFiles);
+      }
+    }
+  }, [isEditMode, variantData]);
 
   const toggleSwitch = () => {
     const newValue = !isActive;
@@ -43,24 +87,66 @@ const VariantForm: React.FC<VariantFormProps> = ({ onSave }) => {
 
   const handleSave = async () => {
     if (!variantName.trim() || !price.trim()) {
+      Alert.alert('Error', 'Please fill in all required fields');
       return;
     }
 
-    setIsLoading(true);
+    if (!productId) {
+      Alert.alert('Error', 'Product ID is required');
+      return;
+    }
+
     try {
-      const variantData = {
-        name: variantName,
-        price: parseFloat(price),
-        description: description.trim() || undefined,
-        isActive, // include the switch value
+      // Prepare files for FormData if selected
+      let filesForUpload: any[] = [];
+      if (selectedFile && selectedFile.length > 0) {
+        filesForUpload = selectedFile.map(file => ({
+          uri: file.uri,
+          type: file.type,
+          name: file.name,
+        }));
+      }
+
+      const requestData = {
+        variantName: variantName.trim(),
+        description: description.trim() || '',
+        price: parseFloat(price) || 0,
+        stock: parseInt(stock) || 0,
+        tags: tags.trim() ? tags.split(',').map(tag => tag.trim()) : [],
+        files: filesForUpload,
+        // Include variantId for update operations
+        ...(isEditMode && variantData?.id && { variantId: variantData.id }),
       };
 
-      onSave?.(variantData);
-      dispatch(closeSheet());
-    } catch (error) {
-      console.error('Error saving variant:', error);
-    } finally {
-      setIsLoading(false);
+      console.log('🔵 VariantForm - Data being sent:', {
+        isEditMode,
+        variantId: requestData.variantId,
+        variantName: requestData.variantName,
+        description: requestData.description,
+        price: requestData.price,
+        stock: requestData.stock,
+        tags: requestData.tags,
+        hasFiles: !!(requestData.files && requestData.files.length > 0),
+        fileCount: requestData.files.length,
+        fileDetails: requestData.files
+      });
+
+      const result = await createVariant({
+        productId,
+        data: requestData,
+      }).unwrap();
+
+      if (result.s.s) {
+        // Success
+        console.log("VARIANT DATA", requestData)
+        onSave?.(requestData);
+        dispatch(closeSheet());
+      } else {
+        Alert.alert('Error', result.s.m || `Failed to ${isEditMode ? 'update' : 'create'} variant`);
+      }
+    } catch (error: any) {
+      console.error(`Error ${isEditMode ? 'updating' : 'creating'} variant:`, error);
+      Alert.alert('Error', error?.data?.s?.m || `Failed to ${isEditMode ? 'update' : 'create'} variant`);
     }
   };
 
@@ -80,7 +166,7 @@ const VariantForm: React.FC<VariantFormProps> = ({ onSave }) => {
       >
         <View style={styles.header}>
           <Typography variant="textXl" style={styles.title}>
-            {t('Add New Variant')}
+            {isEditMode ? t('Edit Variant') : t('Add New Variant')}
           </Typography>
         </View>
 
@@ -109,13 +195,14 @@ const VariantForm: React.FC<VariantFormProps> = ({ onSave }) => {
           <Typography variant="textSm" style={styles.label}>
             {t('Product images')}
           </Typography>
-          <FileUpload
-            onFileSelect={() => { }}
+          <EnhancedFileUpload
+            onFileSelect={(files) => setSelectedFile(files)}
             maxSize={10}
-            uploadProgress={0}
-            selectedFile={null}
-            onFileDelete={() => { }}
-
+            selectedFiles={selectedFile}
+            onFileDelete={(index) => {
+              const updatedFiles = selectedFile?.filter((_, i) => i !== index) || null;
+              setSelectedFile(updatedFiles);
+            }}
           />
 
 
@@ -137,6 +224,7 @@ const VariantForm: React.FC<VariantFormProps> = ({ onSave }) => {
             value={stock}
             onChangeText={setStock}
             placeholder={t('Enter Stock')}
+            keyboardType="numeric"
             style={styles.input}
           />
 
@@ -146,16 +234,9 @@ const VariantForm: React.FC<VariantFormProps> = ({ onSave }) => {
           </Typography>
           <Input
             value={tags}
-            type="select"
-            options={[]}
-            onSelect={val => {
-              setTags(val);
-              // if (bankNameError) setBankNameError(undefined);
-            }}
-            // onBlur={() => setBankNameError(validateBankName(bankName))}
-            placeholder={t('Select category')}
+            onChangeText={setTags}
+            placeholder={t('Enter tags separated by commas')}
             style={styles.input}
-          // error={bankNameError}
           />
 
           {/* Activate Product Switch */}
@@ -192,10 +273,10 @@ const VariantForm: React.FC<VariantFormProps> = ({ onSave }) => {
             style={styles.cancelButton}
           />
           <Button
-            title={isLoading ? t('Saving...') : t('Add Variant')}
+            title={isCreating ? t('Saving...') : (isEditMode ? t('Update Variant') : t('Add Variant'))}
             onPress={handleSave}
-            loading={isLoading}
-            disabled={!variantName.trim() || !price.trim() || isLoading}
+            loading={isCreating}
+            disabled={!variantName.trim() || !price.trim() || isCreating}
             style={styles.saveButton}
           />
         </View>

@@ -5,6 +5,8 @@ import { persistor, store } from '../redux/store';
 import { Platform } from 'react-native';
 // import { cpcrmApi } from '../redux/apis/cpcrm.api';
 import { useAppSelector } from '../redux/hooks';
+import { useGetMe } from '../hooks/useGetMe';
+import { storage } from '../hooks/useMMKVStorage';
 
 interface AuthContextType {
   isAuthenticated: boolean;
@@ -28,6 +30,9 @@ export const AuthProvider: React.FC<{children: ReactNode}> = ({children}) => {
     setStoredValue: setAccessToken,
     removeStoredValue: removeAccessToken,
   } = useMMKVStorage<string | null>('accessToken', null);
+
+  // Get user data when authenticated
+  const { userData, isLoading: isLoadingUser } = useGetMe();
 
   const {
     setStoredValue: setRefreshToken,
@@ -81,23 +86,31 @@ export const AuthProvider: React.FC<{children: ReactNode}> = ({children}) => {
     await setonboardingCompleted(status)
   }
 
-  // ✅ Logout function: Clears user + tokens
+  // ✅ Logout function: Clears user + tokens but preserves onboarding status and language
   const logout = async () => {
-    // storage.clearAll();
+    // Store the onboarding status and language before clearing
+    const onboardingStatus = storedonboardingCompleted;
+    const languageStatus = storage.getString('APP_LANGUAGE');
     
-    // await store.dispatch(cpcrmApi.endpoints.unregisterDevice.initiate({
-    //   cpId, 
-    //   fcmToken: storedFCMToken
-    // }))
-
-    store.dispatch({ type: 'RESET_APP' }); // Reset redux state
+    // Reset redux state
+    store.dispatch({ type: 'RESET_APP' }); 
     await persistor.purge();
-    await clearMMKVStorage()
-
+    
+    // Clear authentication-related storage
     removeAccessToken();
     removeRefreshToken();
     removeIsAuthenticated();
-    removeonboardingCompleted();
+    removeFCMToken();
+    
+    // Restore onboarding status
+    if (onboardingStatus !== null && onboardingStatus !== undefined) {
+      await setonboardingCompleted(onboardingStatus);
+    }
+    
+    // Restore language status
+    if (languageStatus) {
+      storage.set('APP_LANGUAGE', languageStatus);
+    }
     
     await new Promise(resolve => setTimeout(resolve, 100));
     

@@ -1,7 +1,8 @@
-import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react';
+import { createApi } from '@reduxjs/toolkit/query/react';
 import { OnboardingStepResponse, ProfileRequest, CategoriesRequest, ShopAddressRequest, BankDetailsRequest, OperatingHoursRequest, ClinicDetailsRequest } from '../../types/onboarding';
 import { getTrackingId } from '../../utils/device';
 import { storage } from '../../hooks/useMMKVStorage';
+import { baseQueryWithLogout } from './baseQuery';
 
 // Helper function to get base request
 const getBaseRequest = () => ({
@@ -12,16 +13,7 @@ const getBaseRequest = () => ({
 
 export const onboardingApi = createApi({
   reducerPath: 'onboardingApi',
-  baseQuery: fetchBaseQuery({
-    baseUrl: 'http://ec2-3-111-35-45.ap-south-1.compute.amazonaws.com:3000/seller',
-    prepareHeaders: (headers) => {
-      const token = storage.getString('accessToken');
-      if (token) {
-        headers.set('Authorization', `Bearer ${token}`);
-      }
-      return headers;
-    },
-  }),
+  baseQuery: baseQueryWithLogout,
   tagTypes: ['OnboardingStep'],
   endpoints: (builder) => ({
     getCurrentStep: builder.query<OnboardingStepResponse, void>({

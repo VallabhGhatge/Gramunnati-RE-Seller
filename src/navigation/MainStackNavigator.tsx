@@ -4,7 +4,7 @@ import MainNavigator from './MainNavigator';
 import AddProductScreen from '../screens/AddProductScreen';
 
 export type MainStackParamList = {
-  MainTabs: undefined;
+  MainTabs: { screen?: string } | undefined;
   AddProduct: undefined;
 };
 

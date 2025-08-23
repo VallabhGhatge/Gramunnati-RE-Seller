@@ -39,6 +39,11 @@ const content = {
         subtitle: "Thank you for registering! Your application is under review",
         chipLabel: "Approval Pending"
     },
+    UNDER_REVIEW: {
+        title: "Application Under Review",
+        subtitle: "Thank you for registering! Your application is under review",
+        chipLabel: "Approval Pending"
+    },
     APPROVED: {
         title: "You're All Set to Start Selling!",
         subtitle: "Thank you for registering! Your application is under review",
@@ -132,7 +137,7 @@ const Pending: React.FC<PendingProps> = ({ SellerInfo }) => {
                     </View>
 
                     {
-                        `${SellerInfo?.status}` === "SUBMITTED" &&
+                        (`${SellerInfo?.status}` === "SUBMITTED" || `${SellerInfo?.status}` === "UNDER_REVIEW") &&
                         <>
                             <View style={styles.progressContainer}>
                                 {/* <View style={styles.progressLine} /> */}

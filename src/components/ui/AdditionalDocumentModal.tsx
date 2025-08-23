@@ -15,17 +15,19 @@ interface DocumentFile {
 }
 
 interface AdditionalDocumentModalProps {
-  visible: boolean;
+  visible?: boolean;
   onClose: () => void;
   onSave: (documentName: string, file: DocumentFile[]) => void;
   category: string;
+  isBottomSheet?: boolean; // New prop to control rendering mode
 }
 
 const AdditionalDocumentModal: React.FC<AdditionalDocumentModalProps> = ({
-  visible,
+  visible = true,
   onClose,
   onSave,
   category,
+  isBottomSheet = false,
 }) => {
   const [documentName, setDocumentName] = useState('');
   const [selectedFile, setSelectedFile] = useState<DocumentFile[] | null>(null);
@@ -63,6 +65,69 @@ const AdditionalDocumentModal: React.FC<AdditionalDocumentModalProps> = ({
 
   const isFormValid = documentName.trim() !== '' && selectedFile && selectedFile.length > 0 && uploadProgress >= 100;
 
+  const renderContent = () => (
+    <KeyboardAvoidingView
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      style={{ flex: 1 }}
+    >
+      <ScrollView
+        contentContainerStyle={styles.scrollContent}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
+        <View style={styles.header}>
+          <Typography variant="textXl" style={styles.title}>
+            {t('categories.addAdditionalDocument')}
+          </Typography>
+        </View>
+
+        <View style={styles.form}>
+          <Typography variant="textSm" style={styles.label}>
+            {t('categories.documentName')} *
+          </Typography>
+          <Input
+            value={documentName}
+            onChangeText={setDocumentName}
+            placeholder={t('categories.enterDocumentName')}
+            style={styles.input}
+          />
+
+          <Typography variant="textSm" style={styles.label}>
+            {t('categories.uploadDocument')} *
+          </Typography>
+          <FileUpload
+            onFileSelect={handleFileSelect}
+            maxSize={10}
+            uploadProgress={uploadProgress}
+            selectedFile={selectedFile}
+            onFileDelete={handleFileDelete}
+          />
+        </View>
+
+        <View style={styles.buttonContainer}>
+          <Button
+            title={t('categories.cancel')}
+            onPress={onClose}
+            variant="outline"
+            style={styles.cancelButton}
+          />
+          <Button
+            title={t('categories.save')}
+            onPress={handleSave}
+            disabled={!isFormValid}
+            style={styles.saveButton}
+          />
+        </View>
+      </ScrollView>
+    </KeyboardAvoidingView>
+  );
+
+  // If it's a bottom sheet, render just the content without the modal wrapper
+  if (isBottomSheet) {
+    return renderContent();
+  }
+
+  // Otherwise, render as a modal
   return (
     <Modal
       visible={visible}
@@ -74,60 +139,7 @@ const AdditionalDocumentModal: React.FC<AdditionalDocumentModalProps> = ({
         <View style={styles.modalOverlay}>
           <TouchableWithoutFeedback>
             <View style={styles.modalContent}>
-              <KeyboardAvoidingView
-                behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-                style={{ flex: 1 }}
-              >
-                <ScrollView
-                  contentContainerStyle={styles.scrollContent}
-                  keyboardShouldPersistTaps="handled"
-                  showsVerticalScrollIndicator={false}
-                >
-                  <View style={styles.header}>
-                    <Typography variant="textXl" style={styles.title}>
-                      {t('categories.addAdditionalDocument')}
-                    </Typography>
-                  </View>
-
-                  <View style={styles.form}>
-                    <Typography variant="textSm" style={styles.label}>
-                      {t('categories.documentName')} *
-                    </Typography>
-                    <Input
-                      value={documentName}
-                      onChangeText={setDocumentName}
-                      placeholder={t('categories.enterDocumentName')}
-                      style={styles.input}
-                    />
-
-                    <Typography variant="textSm" style={styles.label}>
-                      {t('categories.uploadDocument')} *
-                    </Typography>
-                    <FileUpload
-                      onFileSelect={handleFileSelect}
-                      maxSize={10}
-                      uploadProgress={uploadProgress}
-                      selectedFile={selectedFile}
-                      onFileDelete={handleFileDelete}
-                    />
-                  </View>
-
-                  <View style={styles.buttonContainer}>
-                    <Button
-                      title={t('categories.cancel')}
-                      onPress={onClose}
-                      variant="outline"
-                      style={styles.cancelButton}
-                    />
-                    <Button
-                      title={t('categories.save')}
-                      onPress={handleSave}
-                      disabled={!isFormValid}
-                      style={styles.saveButton}
-                    />
-                  </View>
-                </ScrollView>
-              </KeyboardAvoidingView>
+              {renderContent()}
             </View>
           </TouchableWithoutFeedback>
         </View>

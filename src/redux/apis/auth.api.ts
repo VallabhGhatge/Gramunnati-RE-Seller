@@ -1,6 +1,7 @@
-import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react';
+import { createApi } from '@reduxjs/toolkit/query/react';
 import { storage } from '../../hooks/useMMKVStorage';
 import { getDeviceId, getTrackingId } from '../../utils/device';
+import { baseQueryWithLogout } from './baseQuery';
 
 // Common interfaces
 interface BaseResponse {
@@ -42,6 +43,28 @@ interface VerifyOtpResponse extends BaseResponse {
   };
 }
 
+interface GetMeResponse extends BaseResponse {
+  r: {
+    data: {
+      id: number;
+      phone: string;
+      email: string;
+      role: string;
+      name?: string;
+      shop_name?: string;
+      address?: string;
+      city?: string;
+      state?: string;
+      pincode?: string;
+      gst_number?: string;
+      pan_number?: string;
+      bank_details?: any;
+      created_at: string;
+      updated_at: string;
+    };
+  };
+}
+
 // Helper function to generate tracking ID
 const generateTrackingId = () => {
   return Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
@@ -63,9 +86,7 @@ const createCommonPayload = (data: any) => ({
 
 export const authApi = createApi({
   reducerPath: 'authApi',
-  baseQuery: fetchBaseQuery({
-    baseUrl: 'http://ec2-3-111-35-45.ap-south-1.compute.amazonaws.com:3000',
-  }),
+  baseQuery: baseQueryWithLogout,
   endpoints: (builder) => ({
     sendOtp: builder.mutation<SendOtpResponse, string>({
       query: (phone) => {
@@ -137,7 +158,29 @@ export const authApi = createApi({
         }
       },
     }),
+    getMe: builder.query<GetMeResponse, void>({
+      query: () => {
+        const token = storage.getString('accessToken');
+        console.log('🔵 Get Me Request - Token:', token);
+        return {
+          url: '/me',
+          method: 'GET',
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'accept': '*/*',
+          },
+        };
+      },
+      async onQueryStarted(_, { queryFulfilled }) {
+        try {
+          const { data } = await queryFulfilled;
+          console.log('✅ Get Me Response:', JSON.stringify(data, null, 2));
+        } catch (error) {
+          console.error('❌ Get Me Error:', error);
+        }
+      },
+    }),
   }),
 });
 
-export const { useSendOtpMutation, useVerifyOtpMutation } = authApi; 
+export const { useSendOtpMutation, useVerifyOtpMutation, useGetMeQuery } = authApi; 
