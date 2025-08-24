@@ -4,7 +4,7 @@ import { triggerLogout } from '../../context/AuthContext';
 
 // Create the base query for auth endpoints
 const authBaseQuery = fetchBaseQuery({
-  baseUrl: 'http://ec2-3-111-35-45.ap-south-1.compute.amazonaws.com:3000',
+  baseUrl: 'http://ec2-13-201-190-77.ap-south-1.compute.amazonaws.com:3000',
   prepareHeaders: (headers) => {
     const token = storage.getString('accessToken');
     if (token) {
@@ -16,7 +16,7 @@ const authBaseQuery = fetchBaseQuery({
 
 // Create the base query for seller endpoints
 const sellerBaseQuery = fetchBaseQuery({
-  baseUrl: 'http://ec2-3-111-35-45.ap-south-1.compute.amazonaws.com:3000/seller',
+  baseUrl: 'http://ec2-13-201-190-77.ap-south-1.compute.amazonaws.com:3000/seller',
   prepareHeaders: (headers) => {
     const token = storage.getString('accessToken');
     if (token) {
