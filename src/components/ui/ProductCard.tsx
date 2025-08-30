@@ -4,6 +4,7 @@ import Typography from './Typography';
 import theme from '../../theme';
 import EditIcon from '../icons/EditIcon';
 import TrashIcon from '../icons/TrashIcon';
+import { ProductStatusEnum } from '../../enums/ProductStatus.enum';
 
 interface ProductCardProps {
   title: string;
@@ -25,9 +26,11 @@ interface ProductCardProps {
   isActive?: boolean;
   onToggleStatus?: () => void;
   style?: any;
+  status?:any
 }
 
 const ProductCard: React.FC<ProductCardProps> = ({
+  status,
   title,
   subtitle,
   price,
@@ -84,7 +87,7 @@ const ProductCard: React.FC<ProductCardProps> = ({
       {/* Product Information Section */}
       <View style={styles.infoContainer}>
         {/* Stock Indicator */}
-        {quantity !== undefined && (
+        {quantity !== undefined && (status===ProductStatusEnum.ACCEPTED) && (
           <View style={[
             styles.stockIndicator,
             quantity > 0 ? styles.inStockIndicator : styles.outOfStockIndicator
@@ -98,6 +101,22 @@ const ProductCard: React.FC<ProductCardProps> = ({
             </Typography>
           </View>
         )}
+
+        {
+          status===ProductStatusEnum.PENDING &&
+          <View style={[
+            styles.stockIndicator,
+            styles.outOfStockIndicator
+          ]}>
+            <View style={[
+              styles.stockDot,
+              styles.outOfStockDot
+            ]} />
+            <Typography variant="textXs" style={[styles.stockText, {color:theme.colors.warning[700],}]} >
+              {'On-Hold'}
+            </Typography>
+          </View>
+        }
         
         <Typography variant="textSm" style={styles.title}>
           {title}
@@ -141,7 +160,7 @@ const ProductCard: React.FC<ProductCardProps> = ({
             <View style={styles.spacer} />
             
             {/* Activate/Deactivate Button */}
-            {onToggleStatus && (
+            {onToggleStatus && (status===ProductStatusEnum.ACCEPTED) && (
               <TouchableOpacity 
                 style={[
                   styles.toggleButton,

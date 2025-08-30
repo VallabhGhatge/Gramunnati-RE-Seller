@@ -22,9 +22,10 @@ interface VariantFormProps {
   productId?: number;
   variantData?: any; // For edit mode - existing variant data
   isEditMode?: boolean; // Flag to indicate if this is edit mode
+  isCopyMode?: boolean; // Flag to indicate if this is copy mode (don't call API directly)
 }
 
-const VariantForm: React.FC<VariantFormProps> = ({ onSave, productId, variantData, isEditMode = false }) => {
+const VariantForm: React.FC<VariantFormProps> = ({ onSave, productId, variantData, isEditMode = false, isCopyMode = false }) => {
   const { t } = useTranslation();
   const dispatch = useDispatch();
   const [createVariant, { isLoading: isCreating }] = useCreateVariantMutation();
@@ -40,7 +41,7 @@ const VariantForm: React.FC<VariantFormProps> = ({ onSave, productId, variantDat
 
   // Prefill form data when in edit mode
   useEffect(() => {
-    console.log('🔵 VariantForm - useEffect triggered:', { isEditMode, variantData });
+    console.log('🔵 VariantForm - useEffect triggered:', { isEditMode, variantData, isCopyMode });
     if (isEditMode && variantData) {
       console.log('🔵 VariantForm - Prefilling data:', variantData);
       console.log('🔵 VariantForm - variantName:', variantData.variantName || variantData.name);
@@ -67,7 +68,7 @@ const VariantForm: React.FC<VariantFormProps> = ({ onSave, productId, variantDat
         setSelectedFile(existingFiles);
       }
     }
-  }, [isEditMode, variantData]);
+  }, [isEditMode, isCopyMode, variantData]);
 
   const toggleSwitch = () => {
     const newValue = !isActive;
@@ -86,51 +87,72 @@ const VariantForm: React.FC<VariantFormProps> = ({ onSave, productId, variantDat
   });
 
   const handleSave = async () => {
+    console.log('🔄 VariantForm handleSave called');
+    console.log('📊 Current state:', { isEditMode, isCopyMode, productId });
+
     if (!variantName.trim() || !price.trim()) {
       Alert.alert('Error', 'Please fill in all required fields');
       return;
     }
 
+    // Prepare the updated variant data
+    const updatedVariantData = {
+      variantName: variantName.trim(),
+      description: description.trim() || '',
+      price: parseFloat(price) || 0,
+      stock: parseInt(stock) || 0,
+      tags: tags.trim() ? tags.split(',').map(tag => tag.trim()) : [],
+      isActive: isActive,
+      // Preserve original ID for copy operations
+      ...(variantData?.id && { id: variantData.id }),
+    };
+
+    // Prepare files for FormData if selected
+    let filesForUpload: any[] = [];
+    if (selectedFile && selectedFile.length > 0) {
+      filesForUpload = selectedFile.map(file => ({
+        uri: file.uri,
+        type: file.type,
+        name: file.name,
+      }));
+    }
+
+    const requestData = {
+      ...updatedVariantData,
+      files: filesForUpload,
+      // Include variantId for update operations (only for non-copy mode)
+      ...(isEditMode && !isCopyMode && variantData?.id && { variantId: variantData.id }),
+    };
+
+    console.log('🔵 VariantForm - Data being prepared:', {
+      isEditMode,
+      isCopyMode,
+      variantId: requestData.variantId,
+      variantName: requestData.variantName,
+      description: requestData.description,
+      price: requestData.price,
+      stock: requestData.stock,
+      tags: requestData.tags,
+      hasFiles: !!(requestData.files && requestData.files.length > 0),
+      fileCount: requestData.files.length,
+    });
+
+    // If in copy mode, just update local state and close form
+    if (isCopyMode) {
+      console.log('📝 Copy mode: Updating local state only');
+      onSave?.(updatedVariantData);
+      dispatch(closeSheet());
+      return;
+    }
+
+    // For non-copy mode, call the API
     if (!productId) {
       Alert.alert('Error', 'Product ID is required');
       return;
     }
 
     try {
-      // Prepare files for FormData if selected
-      let filesForUpload: any[] = [];
-      if (selectedFile && selectedFile.length > 0) {
-        filesForUpload = selectedFile.map(file => ({
-          uri: file.uri,
-          type: file.type,
-          name: file.name,
-        }));
-      }
-
-      const requestData = {
-        variantName: variantName.trim(),
-        description: description.trim() || '',
-        price: parseFloat(price) || 0,
-        stock: parseInt(stock) || 0,
-        tags: tags.trim() ? tags.split(',').map(tag => tag.trim()) : [],
-        files: filesForUpload,
-        // Include variantId for update operations
-        ...(isEditMode && variantData?.id && { variantId: variantData.id }),
-      };
-
-      console.log('🔵 VariantForm - Data being sent:', {
-        isEditMode,
-        variantId: requestData.variantId,
-        variantName: requestData.variantName,
-        description: requestData.description,
-        price: requestData.price,
-        stock: requestData.stock,
-        tags: requestData.tags,
-        hasFiles: !!(requestData.files && requestData.files.length > 0),
-        fileCount: requestData.files.length,
-        fileDetails: requestData.files
-      });
-
+      console.log('📝 Non-copy mode: Calling API');
       const result = await createVariant({
         productId,
         data: requestData,
@@ -138,14 +160,14 @@ const VariantForm: React.FC<VariantFormProps> = ({ onSave, productId, variantDat
 
       if (result.s.s) {
         // Success
-        console.log("VARIANT DATA", requestData)
+        console.log("✅ Variant API call successful:", requestData);
         onSave?.(requestData);
         dispatch(closeSheet());
       } else {
         Alert.alert('Error', result.s.m || `Failed to ${isEditMode ? 'update' : 'create'} variant`);
       }
     } catch (error: any) {
-      console.error(`Error ${isEditMode ? 'updating' : 'creating'} variant:`, error);
+      console.error(`❌ Error ${isEditMode ? 'updating' : 'creating'} variant:`, error);
       Alert.alert('Error', error?.data?.s?.m || `Failed to ${isEditMode ? 'update' : 'create'} variant`);
     }
   };
@@ -175,6 +197,7 @@ const VariantForm: React.FC<VariantFormProps> = ({ onSave, productId, variantDat
             {t('Variant Name')} *
           </Typography>
           <Input
+            disabled={isCopyMode}
             value={variantName}
             onChangeText={setVariantName}
             placeholder={t('Enter variant name')}
@@ -185,6 +208,7 @@ const VariantForm: React.FC<VariantFormProps> = ({ onSave, productId, variantDat
             {t('Description')}
           </Typography>
           <Input
+          disabled={isCopyMode}
             value={description}
             onChangeText={setDescription}
             placeholder={t('Enter a description...')}
@@ -203,6 +227,7 @@ const VariantForm: React.FC<VariantFormProps> = ({ onSave, productId, variantDat
               const updatedFiles = selectedFile?.filter((_, i) => i !== index) || null;
               setSelectedFile(updatedFiles);
             }}
+            isExistingFiles={isEditMode && variantData?.variantFiles?.length > 0}
           />
 
 
@@ -233,6 +258,7 @@ const VariantForm: React.FC<VariantFormProps> = ({ onSave, productId, variantDat
             {t('Tags')}
           </Typography>
           <Input
+          disabled={isCopyMode}
             value={tags}
             onChangeText={setTags}
             placeholder={t('Enter tags separated by commas')}

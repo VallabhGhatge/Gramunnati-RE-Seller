@@ -20,6 +20,7 @@ interface EnhancedFileUploadProps {
   allowedTypes?: string[];
   selectedFiles?: DocumentFile[] | null;
   onFileDelete?: (index: number) => void;
+  isExistingFiles?: boolean;
 }
 
 const { width: screenWidth } = Dimensions.get('window');
@@ -27,12 +28,24 @@ const { width: screenWidth } = Dimensions.get('window');
 const EnhancedFileUpload: React.FC<EnhancedFileUploadProps> = ({
   onFileSelect,
   maxSize = 10,
-  allowedTypes = ['application/pdf', 'image/jpeg', 'image/jpg', 'image/png'],
+  allowedTypes = ['application/pdf', 'image/jpeg', 'image/jpg', 'image/png','com.adobe.pdf', 'public.image'],
   selectedFiles = [],
   onFileDelete,
+  isExistingFiles = false,
 }) => {
   const [error, setError] = useState<string | null>(null);
   const [uploadProgress, setUploadProgress] = useState<{ [key: string]: number }>({});
+
+  // Initialize progress for existing files
+  useEffect(() => {
+    if (isExistingFiles && selectedFiles && selectedFiles.length > 0) {
+      const existingProgress: { [key: string]: number } = {};
+      selectedFiles.forEach(file => {
+        existingProgress[file.uri] = 100; // Mark existing files as 100% complete
+      });
+      setUploadProgress(existingProgress);
+    }
+  }, [isExistingFiles, selectedFiles]);
 
   const handleFilePick = async () => {
     setError(null);
@@ -117,7 +130,7 @@ const EnhancedFileUpload: React.FC<EnhancedFileUploadProps> = ({
 
     const renderUploadedFile = (file: DocumentFile, index: number, customDeleteHandler?: () => void) => {
     const progress = uploadProgress[file.uri] || 0;
-    const isCompleted = progress >= 100;
+    const isCompleted = progress >= 100 || isExistingFiles; // Show as completed if it's an existing file
 
     return (
       <View key={file.uri} style={styles.uploadedFileContainer}>

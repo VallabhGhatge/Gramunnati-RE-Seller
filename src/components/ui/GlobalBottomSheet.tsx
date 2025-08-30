@@ -46,6 +46,7 @@ const GlobalBottomSheet: React.FC = () => {
           productId={contentProps?.productId}
           variantData={contentProps?.variantData}
           isEditMode={contentProps?.isEditMode}
+          isCopyMode={contentProps?.isCopyMode}
         />;
       case SheetContentType.DOCUMENT_UPLOAD:
         const onFileSelect = contentProps?.callbackId ? getCallback(contentProps.callbackId) : undefined;

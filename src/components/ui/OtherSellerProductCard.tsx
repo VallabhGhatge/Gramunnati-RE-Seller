@@ -3,21 +3,22 @@ import { View, Text, StyleSheet, TouchableOpacity, Image } from 'react-native';
 import Typography from './Typography';
 import theme from '../../theme';
 import { useTranslation } from 'react-i18next';
+import Button from './Button';
 
 interface OtherSellerProductCardProps {
   title: string;
-  subtitle?: string;
-  price: string;
-  quantity: number;
+  sellerName: string;
+  priceRange: string;
+  totalVariants: number;
   image?: string;
   onCopyListing: () => void;
 }
 
 const OtherSellerProductCard: React.FC<OtherSellerProductCardProps> = ({
   title,
-  subtitle,
-  price,
-  quantity,
+  sellerName,
+  priceRange,
+  totalVariants,
   image,
   onCopyListing,
 }) => {
@@ -25,6 +26,7 @@ const OtherSellerProductCard: React.FC<OtherSellerProductCardProps> = ({
 
   return (
     <View style={styles.card}>
+      {/* Left Section - Product Image */}
       <View style={styles.imageContainer}>
         {image ? (
           <Image source={{ uri: image }} style={styles.image} resizeMode="cover" />
@@ -37,40 +39,30 @@ const OtherSellerProductCard: React.FC<OtherSellerProductCardProps> = ({
         )}
       </View>
 
+      {/* Right Section - Product Details */}
       <View style={styles.content}>
-        <View style={styles.header}>
-          <Typography variant="textMd" style={styles.title} numberOfLines={2}>
-            {title}
-          </Typography>
-          {subtitle && (
-            <Typography variant="textSm" style={styles.subtitle} numberOfLines={1}>
-              {subtitle}
-            </Typography>
-          )}
-        </View>
+        <Typography variant="textSm" style={styles.title} numberOfLines={2}>
+          {title}
+        </Typography>
+        
+        <Typography variant="textXs" style={styles.sellerInfo}>
+          Listed by {sellerName}
+        </Typography>
+        
+        <Typography variant="textSm" style={styles.priceRange}>
+          {priceRange}
+        </Typography>
+        
+        <Typography variant="textSm" style={styles.variantsInfo}>
+          {totalVariants} variant{totalVariants !== 1 ? 's' : ''}
+        </Typography>
 
-        <View style={styles.details}>
-          <View style={styles.priceContainer}>
-            <Typography variant="textLg" style={styles.price}>
-              ₹{price}
-            </Typography>
-          </View>
-
-          <View style={styles.stockContainer}>
-            <Typography variant="textSm" style={styles.stockLabel}>
-              {t('products.stock')}:
-            </Typography>
-            <Typography variant="textSm" style={styles.stockValue}>
-              {quantity}
-            </Typography>
-          </View>
-        </View>
-
-        <TouchableOpacity style={styles.copyButton} onPress={onCopyListing}>
+        {/* <TouchableOpacity style={styles.copyButton} onPress={onCopyListing}>
           <Typography variant="textSm" style={styles.copyButtonText}>
-            {t('products.copyListing')}
+            Copy Listing
           </Typography>
-        </TouchableOpacity>
+        </TouchableOpacity> */}
+        <Button variant='secondary' onPress={onCopyListing} title='Copy Listing' />
       </View>
     </View>
   );
@@ -78,86 +70,74 @@ const OtherSellerProductCard: React.FC<OtherSellerProductCardProps> = ({
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor:  theme.colors.gray[50],
     borderRadius: 12,
     marginBottom: 16,
-    shadowColor: '#000',
-    shadowOffset: {
-      width: 0,
-      height: 2,
-    },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 3,
-    overflow: 'hidden',
+    padding: 12,
+    flexDirection: 'row',
+    borderColor:theme.colors.gray[200],
+    borderWidth:1
   },
   imageContainer: {
-    width: '100%',
-    height: 120,
+    width: 100,
+    height: 160,
+    borderRadius: 8,
+    backgroundColor: theme.colors.gray[200],
+    marginRight: 12,
+    overflow: 'hidden',
+    padding:10
   },
   image: {
     width: '100%',
     height: '100%',
+    objectFit:'contain'
   },
   placeholderImage: {
     width: '100%',
     height: '100%',
-    backgroundColor: theme.colors.gray[100],
+    backgroundColor: '#E9ECEF',
     justifyContent: 'center',
     alignItems: 'center',
   },
   placeholderText: {
-    color: theme.colors.gray[500],
+    color: '#6C757D',
+    fontSize: 10,
   },
   content: {
-    padding: 16,
-  },
-  header: {
-    marginBottom: 12,
+    flex: 1,
+    justifyContent: 'space-between',
   },
   title: {
-    color: theme.colors.gray[900],
-    fontWeight: '600',
+    color: '#212529',
+    fontWeight: '700',
+    marginBottom: 4,
+    lineHeight: 20,
+  },
+  sellerInfo: {
+    color: '#6C757D',
+    marginBottom: 8,
+    fontWeight:400
+  },
+  priceRange: {
+    color: '#212529',
+    fontWeight: '700',
     marginBottom: 4,
   },
-  subtitle: {
-    color: theme.colors.gray[600],
-  },
-  details: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 16,
-  },
-  priceContainer: {
-    flex: 1,
-  },
-  price: {
-    color: theme.colors.primary[600],
-    fontWeight: '700',
-  },
-  stockContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  stockLabel: {
-    color: theme.colors.gray[600],
-    marginRight: 4,
-  },
-  stockValue: {
-    color: theme.colors.gray[900],
-    fontWeight: '500',
+  variantsInfo: {
+    color: '#6C757D',
+    marginBottom: 12,
   },
   copyButton: {
-    backgroundColor: theme.colors.primary[600],
-    paddingVertical: 10,
-    paddingHorizontal: 16,
-    borderRadius: 8,
-    alignItems: 'center',
+    backgroundColor: '#D4EDDA',
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    borderRadius: 6,
+    alignSelf: 'flex-start',
   },
   copyButtonText: {
-    color: '#FFFFFF',
+    color: '#155724',
     fontWeight: '600',
+    fontSize: 12,
   },
 });
 

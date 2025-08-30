@@ -36,7 +36,7 @@ const Button: React.FC<ButtonProps> = ({
     switch (variant) {
       case 'secondary':
         return {
-          backgroundColor: disabled ? 'rgba(7, 51, 24, 0.2)' : theme.colors.primary[100],
+          backgroundColor: disabled ? 'rgba(7, 51, 24, 0.2)' : theme.colors.primary[50],
           borderWidth: 0,
         };
       case 'outline':

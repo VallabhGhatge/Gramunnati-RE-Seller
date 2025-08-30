@@ -1,30 +1,228 @@
-import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import React, { useState } from 'react';
+import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Switch } from 'react-native';
 import { useAuth } from '../context/AuthContext';
-import Button from '../components/ui/Button';
+import { useGetMe } from '../hooks/useGetMe';
 import Typography from '../components/ui/Typography';
 import theme from '../theme';
 import LogoutIcon from '../assets/icons/LogoutIcon';
+import BackIcon from '../assets/icons/BackIcon';
+import RightArrowIcon2 from '../assets/icons/RightArrowIcon2';
+import PersonCardIcon from '../assets/icons/PersonCardIcon';
+import BuildingIcon from '../assets/icons/BuildingIcon';
+import ClockIcon from '../assets/icons/ClockIcon';
+import BankIcon from '../assets/icons/BankIcon';
+import OfferIcon from '../assets/icons/OfferIcon';
+import TicketIcon from '../assets/icons/TicketIcon';
+import NotificationIcon from '../assets/icons/NotificationIcon';
+import LanguageIconAsset from '../assets/icons/LanguageIcon';
+import WalletIcon from '../assets/icons/WalletIcon';
+import ClipboardIcon from '../assets/icons/ClipboardIcon';
+import { NavigationService } from '../utils/NavigationService';
+
+// Icons for profile sections
+const BasicDetailsIcon = () => <PersonCardIcon width={20} height={20} />;
+const ShopDetailsIcon = () => <BuildingIcon width={20} height={20} />;
+const ShopTimingsIcon = () => <ClockIcon width={20} height={20} />;
+const BankDetailsIcon = () => <BankIcon width={20} height={20} />;
+const OfferManagementIcon = () => <OfferIcon width={20} height={20} />;
+const ComboManagementIcon = () => <TicketIcon width={20} height={20} />;
+const NotificationsIcon = () => <NotificationIcon width={20} height={20} />;
+const LanguageIcon = () => <LanguageIconAsset width={20} height={20} />;
+const ShareEarnIcon = () => <WalletIcon width={20} height={20} />;
+const TermsIcon = () => <ClipboardIcon width={20} height={20} />;
 
 const ProfileScreen = () => {
   const { logout } = useAuth();
+  const { userData } = useGetMe();
+  const [notificationsEnabled, setNotificationsEnabled] = useState(true);
+
+  const handleBack = () => {
+    NavigationService.goBack();
+  };
+
+  const handleBasicDetails = () => {
+    NavigationService.navigate('BasicDetails');
+  };
+
+  const handleShopDetails = () => {
+    console.log('Navigate to Shop Details');
+  };
+
+  const handleShopTimings = () => {
+    console.log('Navigate to Shop Timings');
+  };
+
+  const handleBankDetails = () => {
+    console.log('Navigate to Bank Details');
+  };
+
+  const handleOfferManagement = () => {
+    console.log('Navigate to Offer Management');
+  };
+
+  const handleComboManagement = () => {
+    console.log('Navigate to Combo Management');
+  };
+
+  const handleLanguageChange = () => {
+    console.log('Navigate to Language Change');
+  };
+
+  const handleShareEarn = () => {
+    console.log('Navigate to Share and Earn');
+  };
+
+  const handleTermsPolicies = () => {
+    console.log('Navigate to Terms and Policies');
+  };
+
+  const ProfileSectionItem: React.FC<{
+    icon: React.ComponentType<any>;
+    title: string;
+    onPress: () => void;
+    showArrow?: boolean;
+    showToggle?: boolean;
+    toggleValue?: boolean;
+    onToggleChange?: (value: boolean) => void;
+    textColor?: string;
+  }> = ({ 
+    icon: Icon, 
+    title, 
+    onPress, 
+    showArrow = true, 
+    showToggle = false,
+    toggleValue = false,
+    onToggleChange = () => {},
+    textColor = theme.colors.gray[800]
+  }) => (
+    <TouchableOpacity 
+      style={styles.sectionItem} 
+      onPress={onPress}
+      activeOpacity={0.7}
+      disabled={showToggle}
+    >
+      <View style={styles.sectionItemLeft}>
+        <Icon />
+        <Typography variant="textMd" style={[styles.sectionItemText, { color: textColor }]}>
+          {title}
+        </Typography>
+      </View>
+      <View style={styles.sectionItemRight}>
+        {showToggle ? (
+          <Switch
+            value={toggleValue}
+            onValueChange={onToggleChange}
+            trackColor={{ false: theme.colors.gray[200], true: theme.colors.primary[600] }}
+            thumbColor={toggleValue ? '#fff' : theme.colors.gray[300]}
+          />
+        ) : showArrow ? (
+          <RightArrowIcon2 color={theme.colors.gray[400]} width={16} height={16} />
+        ) : null}
+      </View>
+    </TouchableOpacity>
+  );
 
   return (
     <View style={styles.container}>
-      <View style={styles.content}>
-        <Text style={styles.title}>Profile</Text>
-        
-        <TouchableOpacity 
-          style={styles.logoutSection} 
-          onPress={logout}
-          activeOpacity={0.7}
-        >
-          <LogoutIcon color={theme.colors.error[600]} size={20} />
-          <Typography variant="textSm" style={styles.logoutButtonText}>
-            Logout
-          </Typography>
+      {/* Header */}
+      <View style={styles.header}>
+        <TouchableOpacity onPress={handleBack} style={styles.backButton}>
+          <BackIcon color={theme.colors.gray[800]} size={24} />
         </TouchableOpacity>
+        <Typography variant="displayXs" style={styles.headerTitle}>
+          My Profile
+        </Typography>
+        <View style={styles.headerSpacer} />
       </View>
+
+      <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
+        {/* Personal Details Section */}
+        <View style={styles.section}>
+          <Typography variant="textSm" style={styles.sectionTitle}>
+            Personal Details
+          </Typography>
+          
+          <ProfileSectionItem
+            icon={BasicDetailsIcon}
+            title="Basic Details"
+            onPress={handleBasicDetails}
+          />
+          
+          <ProfileSectionItem
+            icon={ShopDetailsIcon}
+            title="Shop/Clinic Details"
+            onPress={handleShopDetails}
+          />
+          
+          <ProfileSectionItem
+            icon={ShopTimingsIcon}
+            title="Shop timings"
+            onPress={handleShopTimings}
+          />
+          
+          <ProfileSectionItem
+            icon={BankDetailsIcon}
+            title="Bank Details"
+            onPress={handleBankDetails}
+          />
+          
+          <ProfileSectionItem
+            icon={OfferManagementIcon}
+            title="Offer Management"
+            onPress={handleOfferManagement}
+          />
+          
+          <ProfileSectionItem
+            icon={ComboManagementIcon}
+            title="Combo Management"
+            onPress={handleComboManagement}
+          />
+        </View>
+
+        {/* App Settings Section */}
+        <View style={styles.section}>
+          <Typography variant="textSm" style={styles.sectionTitle}>
+            App Settings
+          </Typography>
+          
+          <ProfileSectionItem
+            icon={NotificationsIcon}
+            title="Notifications"
+            onPress={() => {}}
+            showArrow={false}
+            showToggle={true}
+            toggleValue={notificationsEnabled}
+            onToggleChange={setNotificationsEnabled}
+          />
+          
+          <ProfileSectionItem
+            icon={LanguageIcon}
+            title="Change App Language"
+            onPress={handleLanguageChange}
+          />
+          
+          <ProfileSectionItem
+            icon={ShareEarnIcon}
+            title="Share and Earn"
+            onPress={handleShareEarn}
+          />
+          
+          <ProfileSectionItem
+            icon={TermsIcon}
+            title="Terms and Policies"
+            onPress={handleTermsPolicies}
+          />
+
+          <ProfileSectionItem
+            icon={() => <LogoutIcon color={theme.colors.error[600]} size={20} />}
+            title="Log Out"
+            onPress={logout}
+            showArrow={false}
+            textColor={theme.colors.error[600]}
+          />
+        </View>
+
+      </ScrollView>
     </View>
   );
 };
@@ -34,28 +232,59 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#fff',
   },
-  content: {
-    flex: 1,
-    padding: 20,
-  },
-  title: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    marginBottom: 30,
-    textAlign: 'center',
-  },
-  logoutSection: {
+  header: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
-    marginTop: 'auto',
-    paddingBottom: 40,
+    justifyContent: 'flex-start',
+    paddingHorizontal: 20,
+    gap:4,
+    paddingTop: 60,
+    paddingBottom: 20,
+    borderBottomWidth: 1,
+    borderBottomColor: theme.colors.gray[100],
+    borderWidth:1,
+    borderColor:theme.colors.gray[100],
   },
-  logoutButton: {
-    borderColor: '#D92D20',
+  backButton: {
+    padding: 4,
   },
-  logoutButtonText: {
-    color: theme.colors.error[600], 
+  headerTitle: {
+    color: theme.colors.gray[800],
+    fontWeight: 'bold',
+  },
+  headerSpacer: {
+    width: 32,
+  },
+  content: {
+    flex: 1,
+    paddingHorizontal: 20,
+  },
+  section: {
+    marginTop: 12,
+  },
+  sectionTitle: {
+    color: theme.colors.gray[800],
+    fontWeight: '600',
+    marginBottom: 16,
+  },
+  sectionItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 16,
+    paddingHorizontal: 0,
+    // borderBottomWidth: 1,
+    // borderBottomColor: theme.colors.gray[100],
+  },
+  sectionItemLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  sectionItemRight: {
+    alignItems: 'center',
+  },
+  sectionItemText: {
     fontWeight: '500',
   },
 });

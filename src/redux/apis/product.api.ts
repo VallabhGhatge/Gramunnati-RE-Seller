@@ -113,6 +113,30 @@ export interface CreateProductRequest {
   category: string;
 }
 
+export interface CopyProductRequest {
+  productName: string;
+  category: string;
+  copiedProductId: number;
+}
+
+export interface CopyVariantRequest {
+  variantName: string;
+  description?: string;
+  price: number;
+  stock: number;
+  tags: string[];
+  files?: any[];
+  copiedProductId: number;
+  copiedVariantId: number;
+}
+
+export interface SimpleCopyVariantRequest {
+  price: number;
+  stock: number;
+  copiedProductId: number;
+  copiedVariantId: number;
+}
+
 export interface CreateProductResponse {
   md: any;
   r: {
@@ -292,7 +316,7 @@ export const productApi = createApi({
           },
         };
       },
-      invalidatesTags: ['Product'],
+      // invalidatesTags: ['Product'],
       async onQueryStarted(_, { queryFulfilled }) {
         try {
           const { data } = await queryFulfilled;
@@ -375,6 +399,117 @@ export const productApi = createApi({
         }
       },
     }),
+
+    copyProduct: builder.mutation<CreateProductResponse, CopyProductRequest>({
+      query: (data) => {
+        const requestBody = {
+          md: getBaseRequest(),
+          r: {
+            productName: data.productName,
+            category: data.category,
+            copiedProductId: data.copiedProductId,
+          },
+        };
+        
+        console.log('🔵 Copy Product Request:', JSON.stringify(requestBody, null, 2));
+        
+        return {
+          url: '/product',
+          method: 'POST',
+          body: requestBody,
+          headers: {
+            'accept': '*/*',
+            'Content-Type': 'application/json',
+          },
+        };
+      },
+      // invalidatesTags: ['Product'],
+      async onQueryStarted(_, { queryFulfilled }) {
+        try {
+          const { data } = await queryFulfilled;
+          console.log('✅ Copy Product Response:', JSON.stringify(data, null, 2));
+        } catch (error: any) {
+          console.error('❌ Copy Product Error Details:');
+          console.error('Error type:', typeof error);
+          console.error('Error message:', error?.message);
+          console.error('Error status:', error?.status);
+          console.error('Error data:', error?.data);
+          console.error('Error response:', error?.response);
+          console.error('Full error object:', JSON.stringify(error, null, 2));
+        }
+      },
+    }),
+
+    copyVariant: builder.mutation<CreateVariantResponse, { productId: number; data: CopyVariantRequest }>({
+      query: ({ productId, data }) => {
+        // Create FormData for multipart/form-data
+        const formData = new FormData();
+        
+        // Add text fields
+        formData.append('variantName', data.variantName);
+        if (data.description) {
+          formData.append('description', data.description);
+        }
+        formData.append('price', data.price.toString());
+        formData.append('stock', data.stock.toString());
+        formData.append('tags', data.tags.length > 0 ? JSON.stringify(data.tags) : '');
+        formData.append('copiedProductId', data.copiedProductId.toString());
+        formData.append('copiedVariantId', data.copiedVariantId.toString());
+        
+        // For copy operations, we don't send files since they'll be copied from the original variant
+        // The backend should handle copying the files based on copiedProductId and copiedVariantId
+        
+        console.log('🔵 Copy Variant Request (FormData):', {
+          variantName: data.variantName,
+          description: data.description,
+          price: data.price,
+          stock: data.stock,
+          tags: data.tags,
+          copiedProductId: data.copiedProductId,
+          copiedVariantId: data.copiedVariantId,
+          note: 'Files will be copied from original variant by backend'
+        });
+        
+        // Log FormData contents for debugging
+        console.log('🔵 FormData contents:');
+        console.log('FormData object:', formData);
+        console.log('FormData type:', typeof formData);
+        
+        return {
+          url: `/product/${productId}/variant`,
+          method: 'POST',
+          body: formData,
+          headers: {
+            'accept': '*/*',
+          },
+          // Add timeout configuration
+          timeout: 30000, // 30 seconds timeout
+        };
+      },
+      // invalidatesTags: ['Product'],
+      async onQueryStarted(_, { queryFulfilled }) {
+        try {
+          const { data } = await queryFulfilled;
+          console.log('✅ Copy Variant Response:', JSON.stringify(data, null, 2));
+        } catch (error: any) {
+          console.error('❌ Copy Variant Error Details:');
+          console.error('Error type:', typeof error);
+          console.error('Error message:', error?.message);
+          console.error('Error status:', error?.status);
+          console.error('Error data:', error?.data);
+          console.error('Error response:', error?.response);
+          console.error('Full error object:', JSON.stringify(error, null, 2));
+          
+          // Additional debugging for network errors
+          if (error?.error?.status === 'FETCH_ERROR') {
+            console.error('🔍 Network Error Details:');
+            console.error('Error.error:', error.error);
+            console.error('Error.error.error:', error.error?.error);
+            console.error('Error.error.message:', error.error?.message);
+          }
+        }
+      },
+    }),
   }),
 });
 
@@ -385,6 +520,8 @@ export const {
   useCreateVariantMutation,
   useSubmitForReviewMutation,
   useCreateProductMutation,
+  useCopyProductMutation,
+  useCopyVariantMutation,
 } = productApi; 
 
 

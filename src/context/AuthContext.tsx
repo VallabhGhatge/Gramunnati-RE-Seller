@@ -101,11 +101,12 @@ export const AuthProvider: React.FC<{children: ReactNode}> = ({children}) => {
     removeRefreshToken();
     removeIsAuthenticated();
     removeFCMToken();
+    removeonboardingCompleted()
     
     // Restore onboarding status
-    if (onboardingStatus !== null && onboardingStatus !== undefined) {
-      await setonboardingCompleted(onboardingStatus);
-    }
+    // if (onboardingStatus !== null && onboardingStatus !== undefined) {
+    //   await setonboardingCompleted(onboardingStatus);
+    // }
     
     // Restore language status
     if (languageStatus) {

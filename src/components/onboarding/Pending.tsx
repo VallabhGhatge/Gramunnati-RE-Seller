@@ -75,7 +75,7 @@ const Pending: React.FC<PendingProps> = ({ SellerInfo }) => {
     const {setonboardingstatus} = useAuth();
 
     const svgHeight = Platform.OS === 'android' ? height + 60 : height;
-    const svgWidth = Platform.OS === 'android' ? width + 60 : width;
+    const svgWidth = Platform.OS === 'android' ? width + 60 : width+40;
 
     const handleSubmit = () => {
         if (SellerInfo?.status === "APPROVED") {
@@ -92,7 +92,7 @@ const Pending: React.FC<PendingProps> = ({ SellerInfo }) => {
             <Svg
                 height={svgHeight}
                 width={svgWidth}
-                style={[StyleSheet.absoluteFill, { left: Platform.OS === 'android' ? -50 : 0 }]}
+                style={[StyleSheet.absoluteFill, { left: Platform.OS === 'android' ? -50 : -20 }]}
             >
                 <Defs>
                     <RadialGradient

@@ -118,10 +118,14 @@ const Productscreen = () => {
   };
 
   const handleCopyListing = (product: any) => {
-    // Handle copy listing functionality
-    console.log('Copy listing for product:', product.id);
-    // TODO: Implement copy listing functionality
-    // This could navigate to add product screen with pre-filled data
+    // Navigate to AddProduct screen with prefilled data
+    NavigationService.navigate('AddProduct', {
+      productName: product.productName,
+      category: product.category,
+      variants: product.variants || [],
+      originalProductId: product.id,
+      product:product
+    });
   };
 
   const getStatusBadgeColor = (status: string) => {
@@ -154,6 +158,7 @@ const Productscreen = () => {
 
     return (
       <ProductCard
+        status={item.status}
         title={item.productName}
         subtitle={item.variantName}
         price={item.price.toString()}
@@ -173,17 +178,29 @@ const Productscreen = () => {
   };
 
   const renderOtherSellerItem = ({ item }: { item: any }) => {
-    // Extract image URL from variantFiles array
-    const imageUrl = item.variantFiles && item.variantFiles.length > 0 
-      ? item.variantFiles[0].url 
+    // Extract image URL from first variant's first file
+    const firstVariant = item.variants && item.variants.length > 0 ? item.variants[0] : null;
+    const imageUrl = firstVariant?.variantFiles && firstVariant.variantFiles.length > 0 
+      ? firstVariant.variantFiles[0].url 
       : undefined;
+
+    // Calculate price range from all variants
+    const prices = item.variants?.map((variant: any) => variant.price) || [];
+    const minPrice = Math.min(...prices);
+    const maxPrice = Math.max(...prices);
+    const priceRange = minPrice === maxPrice 
+      ? `₹${minPrice}` 
+      : `₹${minPrice} – ₹${maxPrice}`;
+
+    // Get seller name (you might need to adjust this based on your data structure)
+    const sellerName = item.sellerName || 'Unknown Seller';
 
     return (
       <OtherSellerProductCard
         title={item.productName}
-        subtitle={item.variantName}
-        price={item.price.toString()}
-        quantity={item.stock}
+        sellerName={sellerName}
+        priceRange={priceRange}
+        totalVariants={item.variants?.length || 0}
         image={imageUrl}
         onCopyListing={() => handleCopyListing(item)}
       />
@@ -281,15 +298,9 @@ const Productscreen = () => {
   const renderOtherSellerContent = () => (
     <View style={styles.contentContainer}>
       <FlatList
-        data={otherSellerData?.r?.data?.data?.flatMap(product => 
-          product.variants.map(variant => ({
-            ...variant,
-            productName: product.productName,
-            productId: product.id
-          }))
-        ) || []}
+        data={otherSellerData?.r?.data?.data || []}
         renderItem={renderOtherSellerItem}
-        keyExtractor={(item) => `${item.productId}-${item.id}`}
+        keyExtractor={(item) => item.id.toString()}
         contentContainerStyle={styles.productsList}
         showsVerticalScrollIndicator={false}
         refreshControl={
@@ -320,7 +331,10 @@ const Productscreen = () => {
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
       <View style={styles.row1}>
-        <BackIcon />
+        <TouchableOpacity onPress={() => NavigationService.navigate('MainTabs', { screen: 'Home' })}>
+          <BackIcon />
+        </TouchableOpacity>
+        
         <Typography variant="displayXs" style={styles.label}>{t('products.manageProducts')}</Typography>
       </View>
       <Divider />

@@ -15,21 +15,67 @@ import Button from '../components/ui/Button'
 import { useDispatch } from 'react-redux'
 import { openSheet } from '../redux/slices/common.slice'
 import { SheetContentType } from '../types/sheet-content.type'
-import { useSearchProductsQuery, useSubmitForReviewMutation, useCreateProductMutation } from '../redux/apis/product.api'
+import { useSearchProductsQuery, useSubmitForReviewMutation, useCreateProductMutation, useCopyProductMutation, useCopyVariantMutation } from '../redux/apis/product.api'
 import { Product } from '../redux/apis/product.api'
 import ProductCard from '../components/ui/ProductCard'
 import { useUserData } from '../hooks/useUserData'
 import { ProductStatusEnum } from '../enums/ProductStatus.enum'
+import { useRoute } from '@react-navigation/native'
+import { MainStackParamList } from '../navigation/MainStackNavigator'
+import type { RouteProp } from '@react-navigation/native'
 
 const AddProductScreen = () => {
   const { t } = useTranslation();
   const dispatch = useDispatch();
-  const [productName, setProductName] = useState("")
-  const [category, setCategory] = useState("")
-  const [variants, setVariants] = useState<any[]>([])
+  const route = useRoute<RouteProp<MainStackParamList, 'AddProduct'>>();
+
+  const [productName, setProductName] = useState(route.params?.productName || "")
+  const [category, setCategory] = useState(route.params?.category || "")
+  const [variants, setVariants] = useState<any[]>(route.params?.variants || [])
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null)
   const [searchQuery, setSearchQuery] = useState("")
+  const [isCopyingProduct, setIsCopyingProduct] = useState(false)
+  const [originalProductId, setOriginalProductId] = useState<number | null>(null)
+  const [productAlreadyCreated, setProductAlreadyCreated] = useState(false)
   const { userData, isUserDataLoaded } = useUserData();
+
+  // Initialize form with route params if provided
+  useEffect(() => {
+    if (route.params?.product) {
+      setSelectedProduct(route.params.product);
+    }
+    if (route.params?.productName) {
+      setProductName(route.params.productName);
+    }
+    if (route.params?.category) {
+      setCategory(route.params.category);
+    }
+    if (route.params?.variants) {
+      // Transform variants to match the expected format for the form
+      const transformedVariants = route.params.variants.map((variant: any) => ({
+        id: variant.id,
+        name: variant.variantName || variant.name,
+        variantName: variant.variantName || variant.name,
+        price: variant.price?.toString() || '0',
+        stock: variant.stock || 0,
+        description: variant.description || '',
+        variantFiles: variant.variantFiles || [],
+        files: variant.variantFiles || [], // For compatibility with existing code
+        tags: variant.tags || [],
+        isActive: variant.isActive || true,
+        status: variant.status || 'DRAFT'
+      }));
+      setVariants(transformedVariants);
+    }
+
+    // Check if this is a copy listing operation (has variants from route params)
+    if (route.params?.variants && route.params.variants.length > 0) {
+      setIsCopyingProduct(true);
+      if (route.params?.originalProductId) {
+        setOriginalProductId(route.params.originalProductId);
+      }
+    }
+  }, [route.params]);
 
   // Create sections for FlatList
   const renderSections = () => {
@@ -48,6 +94,7 @@ const AddProductScreen = () => {
               searchResults={searchResults?.r?.data?.data || []}
               onSelectResult={handleProductSelect}
               isLoading={isSearching}
+              disabled={isCopyingProduct} // Disable during copy operation
             />
           </View>
         )
@@ -66,6 +113,7 @@ const AddProductScreen = () => {
             }}
             placeholder={t('Select category')}
             style={styles.input}
+            disabled={isCopyingProduct} // Disable during copy operation
           />
         )
       }
@@ -86,10 +134,10 @@ const AddProductScreen = () => {
                   variant.files && variant.files?.length > 0 ?
                     variant.files?.[0].url || variant.files?.[0].uri
                     : undefined}
-                key={index}
+                key={variant.id || index}
                 title={variant.name || variant.variantName || `Variant ${index + 1}`}
-                price={variant.price}
-                quantity={variant.stock}
+                price={variant.price?.toString() || '0'}
+                quantity={variant.stock || 0}
                 onEdit={() => handleEditVariant(variant)}
                 onDelete={() => console.log('Delete variant:', variant)}
               />
@@ -120,27 +168,33 @@ const AddProductScreen = () => {
 
   // Submit for review mutation
   const [submitForReview, { isLoading: isSubmitting }] = useSubmitForReviewMutation();
-  
+
   // Create product mutation
   const [createProduct, { isLoading: isCreatingProduct }] = useCreateProductMutation();
 
+  // Copy product and variant mutations
+  const [copyProduct, { isLoading: isCopyingProductMutation }] = useCopyProductMutation();
+  const [copyVariant, { isLoading: isCopyingVariant }] = useCopyVariantMutation();
+
   // Search products when user types
   const { data: searchResults, isLoading: isSearching } = useSearchProductsQuery(
-    { search: searchQuery,productStatus:['active','draft'], limit: 10, page: 1 },
+    { search: searchQuery, productStatus: ['active', 'draft'], limit: 10, page: 1 },
     { skip: searchQuery.length < 2 }
   );
 
   const handleProductSelect = (product: Product) => {
-     console.log("Inside Handle select User Id", userData?.id)
+    console.log("Inside Handle select User Id", userData?.id)
     if (product.status === ProductStatusEnum.ACCEPTED || userData?.sellerProfile?.id === product.sellerId) {
       console.log("Adopt")
+      setIsCopyingProduct(true)
       setSelectedProduct(product);
       setProductName(product.productName);
+      setOriginalProductId(product.id)
       setCategory(product.category);
       setVariants(product.variants);
       setSearchQuery("");
     }
-    
+
   };
 
   const handleProductNameChange = (text: string) => {
@@ -158,7 +212,46 @@ const AddProductScreen = () => {
   };
 
   const handleAddVariant = async () => {
-    if (!selectedProduct?.id) {
+    if (isCopyingProduct && originalProductId) {
+      if (productAlreadyCreated) {
+        dispatch(openSheet({
+          contentType: SheetContentType.VARIANT_FORM,
+          contentProps: {
+            onSave: (variant: any) => {
+              setVariants(prev => [...prev, variant]);
+            },
+            productId: selectedProduct?.id
+          },
+          config: {
+            height: 'large',
+          }
+        }));
+      } else {
+        const copyProductResult = await copyProduct({
+          productName: productName.trim(),
+          category: category,
+          copiedProductId: originalProductId,
+        }).unwrap();
+        let newProduct = selectedProduct;
+        newProduct = copyProductResult.r.data.data;
+        setSelectedProduct(newProduct);
+        setProductAlreadyCreated(true)
+        dispatch(openSheet({
+          contentType: SheetContentType.VARIANT_FORM,
+          contentProps: {
+            onSave: (variant: any) => {
+              setVariants(prev => [...prev, variant]);
+            },
+            productId: newProduct.id
+          },
+          config: {
+            height: 'large',
+          }
+        }));
+      }
+    }
+
+    else if (!selectedProduct?.id) {
       // Check if we have the required fields to create a new product
       if (!productName.trim() || !category.trim()) {
         // Show alert that product name and category are required
@@ -172,13 +265,13 @@ const AddProductScreen = () => {
           productName: productName.trim(),
           category: category,
         }).unwrap();
-        
+
         console.log("Product created successfully:", result);
-        
+
         // Set the newly created product as selected product
         const newProduct = result.r.data.data;
         setSelectedProduct(newProduct);
-        
+
         // Now open the variant form with the new product ID
         dispatch(openSheet({
           contentType: SheetContentType.VARIANT_FORM,
@@ -214,6 +307,8 @@ const AddProductScreen = () => {
   };
 
   const handleEditVariant = (variant: any) => {
+
+    console.log("COPY MODE?", isCopyingProduct)
     if (!selectedProduct?.id) {
       console.log("No product selected");
       return;
@@ -224,13 +319,14 @@ const AddProductScreen = () => {
       contentProps: {
         onSave: (updatedVariant: any) => {
           // Update the variant in the list
-          setVariants(prev => prev.map(v => 
+          setVariants(prev => prev.map(v =>
             v.id === variant.id ? { ...v, ...updatedVariant } : v
           ));
         },
         productId: selectedProduct.id,
         variantData: variant,
-        isEditMode: true
+        isEditMode: true,
+        isCopyMode: isCopyingProduct
       },
       config: {
         height: 'large',
@@ -239,20 +335,116 @@ const AddProductScreen = () => {
   };
 
   const handleAddNewProduct = async () => {
-    if (!selectedProduct?.id) {
-      // Show alert that product needs to be selected first
-      console.log("Please select a product first");
+    console.log('🔄 handleAddNewProduct called');
+    console.log('📊 Current state:', {
+      isCopyingProduct,
+      productAlreadyCreated,
+      selectedProduct: selectedProduct?.id,
+      originalProductId,
+      variantsCount: variants.length
+    });
+
+    if (isCopyingProduct && originalProductId) {
+      // Handle copy listing flow
+      try {
+        let newProduct = selectedProduct;
+
+        // Step 1: Create product if not already created
+        if (!productAlreadyCreated) {
+          console.log('📝 Creating product for copy operation...');
+          const copyProductResult = await copyProduct({
+            productName: productName.trim(),
+            category: category,
+            copiedProductId: originalProductId,
+          }).unwrap();
+
+          console.log("✅ Product copied successfully:", copyProductResult);
+          newProduct = copyProductResult.r.data.data;
+          setSelectedProduct(newProduct);
+        } else {
+          console.log('📝 Product already created, using existing product:', newProduct?.id);
+        }
+
+        // Step 2: Copy only the original variants (not user-added ones)
+        // Filter out variants that were added by the user (they don't have copiedVariantId)
+        const originalVariants = variants.filter(variant => variant.id && variant.id > 0);
+        const userAddedVariants = variants.filter(variant => !variant.id || variant.id <= 0);
+
+        console.log('📊 Variants breakdown:', {
+          originalVariants: originalVariants.length,
+          userAddedVariants: userAddedVariants.length,
+          totalVariants: variants.length
+        });
+
+        if (originalVariants.length > 0) {
+          console.log('🔄 Copying original variants...');
+          const copyVariantPromises = originalVariants.map(async (variant, index) => {
+            try {
+              console.log(`🔄 Copying original variant ${index + 1}/${originalVariants.length}:`, variant.variantName || variant.name);
+
+              // Simplified copy variant - only send required fields
+              const copyVariantResult = await copyVariant({
+                productId: newProduct!.id,
+                data: {
+                  variantName: variant.variantName || variant.name,
+                  description: variant.description || '',
+                  price: parseInt(variant.price) || 0,
+                  stock: variant.stock || 0,
+                  tags: variant.tags || [],
+                  files: [], // Don't send files for copy operation
+                  copiedProductId: originalProductId,
+                  copiedVariantId: variant.id,
+                }
+              }).unwrap();
+
+              console.log(`✅ Original variant ${index + 1} copied successfully:`, copyVariantResult);
+              return copyVariantResult.r.data;
+            } catch (error) {
+              console.error(`❌ Failed to copy original variant ${index + 1}:`, error);
+              console.error('Variant data:', variant);
+              throw error;
+            }
+          });
+
+          // Wait for all original variants to be copied
+          try {
+            await Promise.all(copyVariantPromises);
+            console.log('✅ All original variants copied successfully');
+          } catch (error) {
+            console.error('⚠️ Some original variants failed to copy, but continuing with the process:', error);
+          }
+        } else {
+          console.log('ℹ️ No original variants to copy');
+        }
+
+        // Step 3: Submit for review
+        // console.log('📝 Submitting product for review...');
+        // const submitResult = await submitForReview(newProduct!.id).unwrap();
+        // console.log("✅ Copied product submitted for review successfully:", submitResult);
+
+        // Navigate to Products tab
+        NavigationService.navigate('MainTabs', { screen: 'Products' });
+
+      } catch (error) {
+        console.error("❌ Failed to copy product:", error);
+        // You might want to show an error message to the user here
+      }
+    }
+    else if (!selectedProduct?.id) {
+      // Handle normal product creation flow
+      console.log("⚠️ Please select a product first");
       return;
     }
-
-    try {
-      const result = await submitForReview(selectedProduct.id).unwrap();
-      console.log("Product submitted for review successfully:", result);
-      
-      // Navigate to Products tab
-      NavigationService.navigate('MainTabs', { screen: 'Products' });
-    } catch (error) {
-      console.error("Failed to submit product for review:", error);
+    else {
+      try {
+        console.log('📝 Submitting normal product for review...');
+        const result = await submitForReview(selectedProduct.id).unwrap();
+        console.log("✅ Product submitted for review successfully:", result);
+        // Navigate to Products tab
+        NavigationService.navigate('MainTabs', { screen: 'Products' });
+      } catch (error) {
+        console.error("❌ Failed to submit product for review:", error);
+      }
     }
   };
 
@@ -290,11 +482,20 @@ const AddProductScreen = () => {
 
         {/* Fixed bottom button */}
         <View style={styles.bottomButtonContainer}>
-          <Button 
-            variant='primary' 
-            title={isSubmitting ? 'Submitting...' : 'Add New Product'} 
-            onPress={handleAddNewProduct} 
-            disabled={isSubmitting || !selectedProduct?.id} 
+          <Button
+            variant='primary'
+            title={
+              isSubmitting ? 'Submitting...' :
+                isCopyingProductMutation || isCopyingVariant ? 'Copying Product...' :
+                  isCopyingProduct ? 'Copy Product' : 'Add New Product'
+            }
+            onPress={handleAddNewProduct}
+            disabled={
+              isSubmitting ||
+              isCopyingProductMutation ||
+              isCopyingVariant ||
+              (!isCopyingProduct && !selectedProduct?.id)
+            }
           />
         </View>
       </View>
@@ -396,7 +597,7 @@ const styles = StyleSheet.create({
     fontWeight: '500',
   },
   searchContainer: {
-    marginBottom: 8,
+    // marginBottom: 8,
     zIndex: 9999,
   },
   selectedProductIndicator: {

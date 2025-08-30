@@ -51,6 +51,8 @@ interface GetMeResponse extends BaseResponse {
       email: string;
       role: string;
       name?: string;
+      first_name?:string,
+      last_name?:string,
       shop_name?: string;
       address?: string;
       city?: string;
