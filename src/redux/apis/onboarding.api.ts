@@ -233,7 +233,7 @@ export const onboardingApi = createApi({
       query: (formData) => {
         console.log('🔵 Upload Certificate Request');
         return {
-          url: 'http://ec2-13-201-190-77.ap-south-1.compute.amazonaws.com:3000/files/upload-certificate',
+          url: 'http://ec2-43-204-130-196.ap-south-1.compute.amazonaws.com:3000/files/upload-certificate',
           method: 'POST',
           body: formData,
           // Don't set Content-Type header, it will be set automatically for FormData
@@ -277,7 +277,7 @@ export const onboardingApi = createApi({
       query: (pincode) => {
         console.log('🔵 Check Pincode Serviceability Request:', pincode);
         return {
-          url: `http://ec2-13-201-190-77.ap-south-1.compute.amazonaws.com:3000/pincodes/${pincode}/check`,
+          url: `http://ec2-43-204-130-196.ap-south-1.compute.amazonaws.com:3000/pincodes/${pincode}/check`,
           method: 'GET',
           headers: {
             'accept': '*/*',
@@ -298,7 +298,7 @@ export const onboardingApi = createApi({
       query: (pincode) => {
         console.log('🔵 Get Pincode Details Request:', pincode);
         return {
-          url: `http://ec2-13-201-190-77.ap-south-1.compute.amazonaws.com:3000/pincodes/${pincode}/validate`,
+          url: `http://ec2-43-204-130-196.ap-south-1.compute.amazonaws.com:3000/pincodes/${pincode}/validate`,
           method: 'GET',
           headers: {
             'accept': '*/*',

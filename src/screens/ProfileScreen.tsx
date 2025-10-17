@@ -45,19 +45,19 @@ const ProfileScreen = () => {
   };
 
   const handleShopDetails = () => {
-    console.log('Navigate to Shop Details');
+    NavigationService.navigate('ShopDetails');
   };
 
   const handleShopTimings = () => {
-    console.log('Navigate to Shop Timings');
+    NavigationService.navigate('ShopTimings');
   };
 
   const handleBankDetails = () => {
-    console.log('Navigate to Bank Details');
+    NavigationService.navigate('BankDetails');
   };
 
   const handleOfferManagement = () => {
-    console.log('Navigate to Offer Management');
+    NavigationService.navigate('OfferManagement');
   };
 
   const handleComboManagement = () => {

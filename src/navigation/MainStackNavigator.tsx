@@ -3,6 +3,12 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import MainNavigator from './MainNavigator';
 import AddProductScreen from '../screens/AddProductScreen';
 import BasicDetailsScreen from '../screens/BasicDetailsScreen';
+import ShopDetailsScreen from '../screens/ShopDetailsScreen';
+import ShopTimingsScreen from '../screens/ShopTimingsScreen';
+import BankDetailsScreen from '../screens/BankDetailsScreen';
+import OfferManagementScreen from '../screens/OfferManagementScreen';
+import CreateOfferScreen from '../screens/CreateOfferScreen';
+import OrderDetailsScreen from '../screens/OrderDetailsScreen';
 
 export type MainStackParamList = {
   MainTabs: { screen?: string } | undefined;
@@ -12,8 +18,15 @@ export type MainStackParamList = {
     category?: string;
     variants?: any[];
     originalProductId?: number;
+    productCode?:string
   } | undefined;
   BasicDetails: undefined;
+  ShopDetails: undefined;
+  ShopTimings: undefined;
+  BankDetails: undefined;
+  OfferManagement: undefined;
+  CreateOffer: undefined;
+  OrderDetails: { orderId: string } | undefined;
 };
 
 const Stack = createNativeStackNavigator<MainStackParamList>();
@@ -24,6 +37,12 @@ const MainStackNavigator = () => {
       <Stack.Screen name="MainTabs" component={MainNavigator} />
       <Stack.Screen name="AddProduct" component={AddProductScreen} />
       <Stack.Screen name="BasicDetails" component={BasicDetailsScreen} />
+      <Stack.Screen name="ShopDetails" component={ShopDetailsScreen} />
+      <Stack.Screen name="ShopTimings" component={ShopTimingsScreen} />
+      <Stack.Screen name="BankDetails" component={BankDetailsScreen} />
+      <Stack.Screen name="OfferManagement" component={OfferManagementScreen} />
+      <Stack.Screen name="CreateOffer" component={CreateOfferScreen} />
+      <Stack.Screen name="OrderDetails" component={OrderDetailsScreen} />
     </Stack.Navigator>
   );
 };

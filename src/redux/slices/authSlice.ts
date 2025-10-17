@@ -1,22 +1,42 @@
 import { createSlice, PayloadAction } from '@reduxjs/toolkit';
 
 interface UserData {
-  id: number;
-  phone: string;
-  email: string;
-  role: string;
-  name?: string;
-  shop_name?: string;
-  address?: string;
-  city?: string;
-  state?: string;
-  pincode?: string;
-  gst_number?: string;
-  pan_number?: string;
-  bank_details?: any;
-  created_at: string;
-  updated_at: string;
-  sellerProfile?:any
+  sellerId: number;
+  basicDetails: {
+    firstName: string;
+    lastName: string;
+    email: string;
+    phone: string;
+  };
+  shopDetails: {
+    sellerType: string;
+    currentStep: number;
+    status: string;
+    remarks: string;
+    address: {
+      recipientName: string;
+      addressLine1: string;
+      addressLine2?: string;
+      city: string;
+      district: string;
+      state: string;
+      country: string;
+      postalCode: string;
+      village: string;
+      phone: string;
+    };
+  };
+  bankDetails: {
+    holderName: string;
+    accountNo: string;
+    ifsc: string;
+    bankName: string;
+  };
+  shopTimings: Array<{
+    day: string;
+    opensAt: string;
+    closesAt: string;
+  }>;
 }
 
 interface AuthState {

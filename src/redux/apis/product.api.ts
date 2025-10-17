@@ -33,6 +33,7 @@ export interface CreateVariantRequest {
   tags: string[];
   files?: any[]; // For multipart form data - array of files
   variantId?: number; // Optional field for update operations
+  isActive?: boolean; // Optional field to toggle active status during create/update
 }
 
 export interface CreateVariantResponse {
@@ -81,6 +82,7 @@ export interface Product {
   updatedAt: string;
   variants: ProductVariant[];
   productFiles: any[];
+  productCode:string
 }
 
 export interface ProductSearchResponse {
@@ -111,6 +113,7 @@ export interface ProductSearchParams {
 export interface CreateProductRequest {
   productName: string;
   category: string;
+  productCode: string
 }
 
 export interface CopyProductRequest {
@@ -135,6 +138,106 @@ export interface SimpleCopyVariantRequest {
   stock: number;
   copiedProductId: number;
   copiedVariantId: number;
+}
+
+// Offer Management Types
+export interface Offer {
+  id: number;
+  offerId: string;
+  title: string | null;
+  description: string | null;
+  productId: number;
+  variantId: number;
+  sellerId: number;
+  originalPrice: number;
+  discountType: string | null;
+  discountValue: number;
+  offerPrice: number;
+  maxUsageLimit: number;
+  perUserLimit: number;
+  usageCount: number;
+  isActive: boolean;
+  isEnabled: boolean;
+  startAt: string;
+  endAt: string;
+  createdAt: string;
+  updatedAt: string;
+  isDeleted: boolean;
+  product: {
+    id: number;
+    productName: string;
+    category: string;
+    status: string;
+    isActive: boolean;
+    sellerId: number;
+    createdAt: string;
+    updatedAt: string;
+    uploadedAt: string;
+    uploadedBy: string;
+    productCode: string | null;
+    deactivationInfo: any;
+    rejectionInfo: any;
+    productMasterId: number;
+  };
+  variant: {
+    id: number;
+    variantName: string;
+    description: string;
+    stock: number;
+    tags: string[];
+    productId: number;
+    createdAt: string;
+    updatedAt: string;
+    isActive: boolean;
+    status: string;
+    price: number;
+    isDeleted: boolean;
+  };
+}
+
+export interface CreateOfferRequest {
+  productId: number;
+  variantId: number;
+  originalPrice: number;
+  discountValue: number;
+  offerPrice: number;
+  dateRanges: Array<{
+    startAt: string;
+    endAt: string;
+  }>;
+  maxUsageLimit: number;
+  isEnabled: boolean;
+  isActive: boolean;
+}
+
+export interface OffersListResponse {
+  md: any;
+  r: {
+    data: {
+      page: number;
+      limit: number;
+      total: number;
+      totalPages: number;
+      data: Offer[];
+    };
+  };
+  s: {
+    s: boolean;
+    m: string;
+    c: number;
+  };
+}
+
+export interface CreateOfferResponse {
+  md: any;
+  r: {
+    data: Offer;
+  };
+  s: {
+    s: boolean;
+    m: string;
+    c: number;
+  };
 }
 
 export interface CreateProductResponse {
@@ -195,6 +298,8 @@ export const productApi = createApi({
     getProducts: builder.query<ProductSearchResponse, ProductSearchParams>({
       query: (params) => {
         const searchParams = new URLSearchParams();
+        console.log("searchParams", params)
+        if (params.search) searchParams.append('search', params.search);
         if (params.limit) searchParams.append('limit', params.limit.toString());
         if (params.page) searchParams.append('page', params.page.toString());
         if (params.productStatus && params.productStatus.length > 0) {
@@ -207,6 +312,7 @@ export const productApi = createApi({
         const url = `/product/paginated?${searchParams.toString()}`;
         
         console.log('🔵 Get Products Request:', url);
+        console.log('🔵 Search parameter:', params.search);
         return {
           url,
           method: 'GET',
@@ -229,6 +335,7 @@ export const productApi = createApi({
     getOtherSellerProducts: builder.query<ProductSearchResponse, ProductSearchParams>({
       query: (params) => {
         const searchParams = new URLSearchParams();
+        if (params.search) searchParams.append('search', params.search);
         if (params.limit) searchParams.append('limit', params.limit.toString());
         if (params.page) searchParams.append('page', params.page.toString());
         if (params.productStatus && params.productStatus.length > 0) {
@@ -241,6 +348,7 @@ export const productApi = createApi({
         const url = `/product/paginated/others?${searchParams.toString()}`;
         
         console.log('🔵 Get Other Seller Products Request:', url);
+        console.log('🔵 Other Seller Search parameter:', params.search);
         return {
           url,
           method: 'GET',
@@ -275,6 +383,11 @@ export const productApi = createApi({
         // Send tags as empty string if no tags, or as JSON string if tags exist
         formData.append('tags', data.tags.length > 0 ? JSON.stringify(data.tags) : '');
         
+        // isActive (optional)
+        if (typeof data.isActive === 'boolean') {
+          formData.append('isActive', data.isActive.toString());
+        }
+        
         // Add variantId if provided (for update operations)
         if (data.variantId) {
           formData.append('variantId', data.variantId.toString());
@@ -293,6 +406,7 @@ export const productApi = createApi({
           price: data.price,
           stock: data.stock,
           tags: data.tags,
+          isActive: data.isActive,
           hasFiles: !!(data.files && data.files.length > 0),
           fileCount: data.files ? data.files.length : 0,
           fileDetails: data.files ? data.files.map(file => ({
@@ -368,6 +482,7 @@ export const productApi = createApi({
           r: {
             productName: data.productName,
             category: data.category,
+            productCode: data.productCode
           },
         };
         
@@ -510,6 +625,165 @@ export const productApi = createApi({
         }
       },
     }),
+
+    deleteVariant: builder.mutation<{ md: any; r: any; s: { s: boolean; m: string; c: number } }, { productId: number; variantId: number }>({
+      query: ({ productId, variantId }) => {
+        console.log('🔵 Delete Variant Request:', `/product/${productId}/variant/${variantId}`);
+        return {
+          url: `/product/${productId}/variant/${variantId}`,
+          method: 'DELETE',
+          headers: {
+            'accept': '*/*',
+          },
+        };
+      },
+      invalidatesTags: ['Product'],
+      async onQueryStarted(_, { queryFulfilled }) {
+        try {
+          const { data } = await queryFulfilled;
+          console.log('✅ Delete Variant Response:', JSON.stringify(data, null, 2));
+        } catch (error: any) {
+          console.error('❌ Delete Variant Error Details:');
+          console.error('Error type:', typeof error);
+          console.error('Error message:', error?.message);
+          console.error('Error status:', error?.status);
+          console.error('Error data:', error?.data);
+          console.error('Error response:', error?.response);
+          console.error('Full error object:', JSON.stringify(error, null, 2));
+        }
+      },
+    }),
+
+    toggleVariantStatus: builder.mutation<CreateVariantResponse, { productId: number; variantId: number; isActive: boolean }>({
+      query: ({ productId, variantId, isActive }) => {
+        const formData = new FormData();
+        formData.append('isActive', isActive.toString());
+        formData.append('variantId', variantId.toString());
+        
+        console.log('🔵 Toggle Variant Status Request:', {
+          url: `/product/${productId}/variant`,
+          variantId,
+          isActive,
+        });
+        
+        return {
+          url: `/product/${productId}/variant`,
+          method: 'POST',
+          body: formData,
+          headers: {
+            'accept': '*/*',
+          },
+        };
+      },
+      invalidatesTags: ['Product'],
+      async onQueryStarted(_, { queryFulfilled }) {
+        try {
+          const { data } = await queryFulfilled;
+          console.log('✅ Toggle Variant Status Response:', JSON.stringify(data, null, 2));
+        } catch (error: any) {
+          console.error('❌ Toggle Variant Status Error Details:');
+          console.error('Error type:', typeof error);
+          console.error('Error message:', error?.message);
+          console.error('Error status:', error?.status);
+          console.error('Error data:', error?.data);
+          console.error('Error response:', error?.response);
+          console.error('Full error object:', JSON.stringify(error, null, 2));
+        }
+      },
+    }),
+
+    // Offer Management APIs
+    getOffers: builder.query<OffersListResponse, { page?: number; limit?: number; search?: string; status?: string }>({
+      query: (params) => {
+        const searchParams = new URLSearchParams();
+        if (params.page) searchParams.append('page', params.page.toString());
+        if (params.limit) searchParams.append('limit', params.limit.toString());
+        if (params.search) searchParams.append('search', params.search);
+        if (params.status) searchParams.append('isActive', params.status);
+        
+        const url = `/offer/paginated/offers?${searchParams.toString()}`;
+        
+        console.log('🔵 Get Offers Request:', url);
+        return {
+          url,
+          method: 'GET',
+          headers: {
+            'accept': '*/*',
+          },
+        };
+      },
+      providesTags: ['Product'],
+      async onQueryStarted(_, { queryFulfilled }) {
+        try {
+          const { data } = await queryFulfilled;
+          console.log('✅ Get Offers Response:', JSON.stringify(data, null, 2));
+        } catch (error) {
+          console.error('❌ Get Offers Error:', error);
+        }
+      },
+    }),
+
+    createOffer: builder.mutation<CreateOfferResponse, CreateOfferRequest>({
+      query: (data) => {
+        const request = {
+          md: getBaseRequest(),
+          r: data,
+        };
+        
+        console.log('🔵 Create Offer Request:', JSON.stringify(request, null, 2));
+        
+        return {
+          url: '/offer',
+          method: 'POST',
+          body: request,
+          headers: {
+            'accept': '*/*',
+            'Content-Type': 'application/json',
+          },
+        };
+      },
+      invalidatesTags: ['Product'],
+      async onQueryStarted(_, { queryFulfilled }) {
+        try {
+          const { data } = await queryFulfilled;
+          console.log('✅ Create Offer Response:', JSON.stringify(data, null, 2));
+        } catch (error: any) {
+          console.error('❌ Create Offer Error:', error);
+        }
+      },
+    }),
+
+    toggleOfferStatus: builder.mutation<CreateOfferResponse, { offerId: number; isEnabled: boolean }>({
+      query: ({ offerId, isEnabled }) => {
+        const request = {
+          md: getBaseRequest(),
+          r: {
+            isEnabled,
+          },
+        };
+        
+        console.log('🔵 Toggle Offer Status Request:', JSON.stringify(request, null, 2));
+        
+        return {
+          url: `/offer/${offerId}`,
+          method: 'PATCH',
+          body: request,
+          headers: {
+            'accept': '*/*',
+            'Content-Type': 'application/json',
+          },
+        };
+      },
+      invalidatesTags: ['Product'],
+      async onQueryStarted(_, { queryFulfilled }) {
+        try {
+          const { data } = await queryFulfilled;
+          console.log('✅ Toggle Offer Status Response:', JSON.stringify(data, null, 2));
+        } catch (error: any) {
+          console.error('❌ Toggle Offer Status Error:', error);
+        }
+      },
+    }),
   }),
 });
 
@@ -522,6 +796,11 @@ export const {
   useCreateProductMutation,
   useCopyProductMutation,
   useCopyVariantMutation,
+  useDeleteVariantMutation,
+  useToggleVariantStatusMutation,
+  useGetOffersQuery,
+  useCreateOfferMutation,
+  useToggleOfferStatusMutation,
 } = productApi; 
 
 

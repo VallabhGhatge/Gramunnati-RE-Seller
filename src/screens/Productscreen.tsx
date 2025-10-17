@@ -1,5 +1,5 @@
-import { View, Text, StyleSheet, TouchableOpacity, FlatList, RefreshControl } from 'react-native'
-import React, { useState } from 'react'
+import { View, Text, StyleSheet, TouchableOpacity, FlatList, RefreshControl, Alert } from 'react-native'
+import React, { useState, useEffect } from 'react'
 import Typography from '../components/ui/Typography'
 import theme from '../theme'
 import { useTranslation } from 'react-i18next'
@@ -11,7 +11,7 @@ import { NavigationService } from '../utils/NavigationService'
 import Button from '../components/ui/Button'
 import AddIcon from '../components/icons/AddIcon'
 import { Divider } from 'react-native-paper'
-import { useGetProductsQuery, useGetOtherSellerProductsQuery } from '../redux/apis/product.api'
+import { useGetProductsQuery, useGetOtherSellerProductsQuery, useDeleteVariantMutation, useCreateVariantMutation } from '../redux/apis/product.api'
 import { ProductStatusEnum } from '../enums/ProductStatus.enum'
 import ProductCard from '../components/ui/ProductCard'
 import OtherSellerProductCard from '../components/ui/OtherSellerProductCard'
@@ -25,9 +25,27 @@ const Productscreen = () => {
   const dispatch = useDispatch();
   const [activeTab, setActiveTab] = useState<'inventory' | 'other'>('inventory');
   const [searchText, setSearchText] = useState("")
+  const [debouncedSearchText, setDebouncedSearchText] = useState("")
   const [selectedStatus, setSelectedStatus] = useState<ProductStatusEnum>(ProductStatusEnum.ALL);
   const [currentPage, setCurrentPage] = useState(1);
   const [otherSellerPage, setOtherSellerPage] = useState(1);
+
+  // Delete variant mutation
+  const [deleteVariant, { isLoading: isDeletingVariant }] = useDeleteVariantMutation();
+  
+  // Create/Update variant mutation (used for toggling status by sending full payload)
+  const [createVariant, { isLoading: isTogglingStatus }] = useCreateVariantMutation();
+
+  // Debounce search text
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearchText(searchText);
+      console.log("effect ", searchText)
+      setCurrentPage(1); // Reset to first page when search changes
+    }, 500); // 500ms debounce
+
+    return () => clearTimeout(timer);
+  }, [searchText]);
 
   // Product status chips data
   const statusChips = [
@@ -44,7 +62,7 @@ const Productscreen = () => {
     limit: 10,
     page: currentPage,
     productStatus: [selectedStatus],
-    search: searchText || undefined,
+    search: debouncedSearchText || undefined,
   });
 
   // Fetch other seller products
@@ -52,6 +70,7 @@ const Productscreen = () => {
     limit: 10,
     page: otherSellerPage,
     productStatus: [ProductStatusEnum.ACTIVE], // Always pass ACTIVE for other seller products
+    search: debouncedSearchText || undefined,
   });
 
   const handleAddProduct = () => {
@@ -77,11 +96,15 @@ const Productscreen = () => {
 
   const handleRefresh = () => {
     setCurrentPage(1);
+    setSearchText("");
+    setDebouncedSearchText("");
     refetch();
   };
 
   const handleOtherSellerRefresh = () => {
     setOtherSellerPage(1);
+    setSearchText("");
+    setDebouncedSearchText("");
     otherSellerRefetch();
   };
 
@@ -106,21 +129,109 @@ const Productscreen = () => {
   };
 
   const handleDeleteVariant = (variant: any) => {
-    // Handle delete variant
-    console.log('Delete variant:', variant.id);
+    Alert.alert(
+      'Delete Variant',
+      `Are you sure you want to delete "${variant.variantName}"? This action cannot be undone.`,
+      [
+        {
+          text: 'Cancel',
+          style: 'cancel',
+        },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              console.log('🔴 Deleting variant:', variant.id, 'for product:', variant.productId);
+              await deleteVariant({
+                productId: variant.productId,
+                variantId: variant.id,
+              }).unwrap();
+              
+              // Show success message
+              Alert.alert('Success', 'Variant deleted successfully');
+              
+              // Refetch data to update the list
+              refetch();
+            } catch (error: any) {
+              console.error('❌ Delete variant error:', error);
+              Alert.alert(
+                'Error', 
+                error?.data?.message || error?.message || 'Failed to delete variant. Please try again.'
+              );
+            }
+          },
+        },
+      ]
+    );
   };
 
-  const handleToggleVariantStatus = (variant: any) => {
-    // Handle toggle variant status (activate/deactivate)
-    console.log('Toggle variant status:', variant.id, 'Current status:', variant.status);
-    // TODO: Implement API call to toggle variant status
-    // You can add your API call here to update the variant status
+  const handleToggleVariantStatus = async (variant: any) => {
+    const newIsActiveStatus = !variant.isActive;
+    const actionText = newIsActiveStatus ? 'Activate' : 'Deactivate';
+    
+    Alert.alert(
+      `${actionText} Variant`,
+      `Are you sure you want to ${actionText.toLowerCase()} "${variant.variantName}"?`,
+      [
+        {
+          text: 'Cancel',
+          style: 'cancel',
+        },
+        {
+          text: actionText,
+          onPress: async () => {
+            try {
+              console.log('🔵 Toggling variant status:', {
+                variantId: variant.id,
+                productId: variant.productId,
+                currentStatus: variant.isActive,
+                newStatus: newIsActiveStatus,
+              });
+
+              // Build full payload using the create/update variant endpoint (with variantId)
+              const normalizedTags = Array.isArray(variant.tags)
+                ? variant.tags
+                : (typeof variant.tags === 'string' && variant.tags.length > 0
+                    ? variant.tags.split(',').map((t: string) => t.trim())
+                    : []);
+
+              await createVariant({
+                productId: variant.productId,
+                data: {
+                  variantId: variant.id,
+                  variantName: variant.variantName || variant.name || '',
+                  description: variant.description || '',
+                  price: typeof variant.price === 'number' ? variant.price : parseFloat(variant.price || '0'),
+                  stock: typeof variant.stock === 'number' ? variant.stock : parseInt(variant.stock || '0'),
+                  tags: normalizedTags,
+                  isActive: newIsActiveStatus,
+                },
+              }).unwrap();
+              
+              // Show success message
+              Alert.alert('Success', `Variant ${actionText.toLowerCase()}d successfully`);
+              
+              // Refetch data to update the list
+              refetch();
+            } catch (error: any) {
+              console.error('❌ Toggle variant status error:', error);
+              Alert.alert(
+                'Error',
+                error?.data?.message || error?.message || `Failed to ${actionText.toLowerCase()} variant. Please try again.`
+              );
+            }
+          },
+        },
+      ]
+    );
   };
 
   const handleCopyListing = (product: any) => {
     // Navigate to AddProduct screen with prefilled data
     NavigationService.navigate('AddProduct', {
       productName: product.productName,
+      productCode:product.productCode,
       category: product.category,
       variants: product.variants || [],
       originalProductId: product.id,
@@ -159,7 +270,7 @@ const Productscreen = () => {
     return (
       <ProductCard
         status={item.status}
-        title={item.productName}
+        title={`${item.productName}${item.productCode ? ` (${item.productCode})` : ''}`}
         subtitle={item.variantName}
         price={item.price.toString()}
         quantity={item.stock}
@@ -256,7 +367,8 @@ const Productscreen = () => {
           product.variants.map(variant => ({
             ...variant,
             productName: product.productName,
-            productId: product.id
+            productId: product.id,
+            productCode: product.productCode
           }))
         ) || []}
         renderItem={renderVariantItem}
@@ -297,6 +409,14 @@ const Productscreen = () => {
 
   const renderOtherSellerContent = () => (
     <View style={styles.contentContainer}>
+      <Input
+        value={searchText}
+        onChangeText={setSearchText}
+        placeholder={t('products.searchForProducts')}
+        style={styles.input}
+        startIcon={<SearchIcon size={24} />}
+      />
+      
       <FlatList
         data={otherSellerData?.r?.data?.data || []}
         renderItem={renderOtherSellerItem}
@@ -316,10 +436,10 @@ const Productscreen = () => {
           !otherSellerLoading ? (
             <View style={styles.emptyContainer}>
               <Typography variant="textLg" style={styles.emptyText}>
-                {t('products.noOtherSellerProducts')}
+                {searchText ? t('products.noProductsFound') : t('products.noOtherSellerProducts')}
               </Typography>
               <Typography variant="textMd" style={styles.emptySubtext}>
-                {t('products.noOtherSellerProductsDesc')}
+                {searchText ? t('products.tryAdjustingSearch') : t('products.noOtherSellerProductsDesc')}
               </Typography>
             </View>
           ) : null
@@ -412,7 +532,7 @@ const styles = StyleSheet.create({
   contentContainer: {
     flex: 1,
     paddingHorizontal: 16,
-    position: 'relative',
+    position: 'relative'
   },
   contentTitle: {
     color: theme.colors.gray[900],

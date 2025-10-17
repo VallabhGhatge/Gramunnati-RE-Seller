@@ -46,23 +46,42 @@ interface VerifyOtpResponse extends BaseResponse {
 interface GetMeResponse extends BaseResponse {
   r: {
     data: {
-      id: number;
-      phone: string;
-      email: string;
-      role: string;
-      name?: string;
-      first_name?:string,
-      last_name?:string,
-      shop_name?: string;
-      address?: string;
-      city?: string;
-      state?: string;
-      pincode?: string;
-      gst_number?: string;
-      pan_number?: string;
-      bank_details?: any;
-      created_at: string;
-      updated_at: string;
+      sellerId: number;
+      basicDetails: {
+        firstName: string;
+        lastName: string;
+        email: string;
+        phone: string;
+      };
+      shopDetails: {
+        sellerType: string;
+        currentStep: number;
+        status: string;
+        remarks: string;
+        address: {
+          recipientName: string;
+          addressLine1: string;
+          addressLine2?: string;
+          city: string;
+          district: string;
+          state: string;
+          country: string;
+          postalCode: string;
+          village: string;
+          phone: string;
+        };
+      };
+      bankDetails: {
+        holderName: string;
+        accountNo: string;
+        ifsc: string;
+        bankName: string;
+      };
+      shopTimings: Array<{
+        day: string;
+        opensAt: string;
+        closesAt: string;
+      }>;
     };
   };
 }
@@ -182,7 +201,27 @@ export const authApi = createApi({
         }
       },
     }),
+
+    updateBasicDetails: builder.mutation<BaseResponse, { firstName: string; lastName: string; email: string; sellerType?: string }>({
+      query: (data) => {
+        const request = createCommonPayload(data);
+        console.log('🔵 Update Basic Details Request:', JSON.stringify(request, null, 2));
+        return {
+          url: '/profile',
+          method: 'POST',
+          body: request,
+        };
+      },
+      async onQueryStarted(_, { queryFulfilled }) {
+        try {
+          const { data } = await queryFulfilled;
+          console.log('✅ Update Basic Details Response:', JSON.stringify(data, null, 2));
+        } catch (error) {
+          console.error('❌ Update Basic Details Error:', error);
+        }
+      },
+    }),
   }),
 });
 
-export const { useSendOtpMutation, useVerifyOtpMutation, useGetMeQuery } = authApi; 
+export const { useSendOtpMutation, useVerifyOtpMutation, useGetMeQuery, useUpdateBasicDetailsMutation } = authApi; 

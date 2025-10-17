@@ -26,7 +26,7 @@ interface ProductCardProps {
   isActive?: boolean;
   onToggleStatus?: () => void;
   style?: any;
-  status?:any
+  status?: any
 }
 
 const ProductCard: React.FC<ProductCardProps> = ({
@@ -57,7 +57,7 @@ const ProductCard: React.FC<ProductCardProps> = ({
         </Typography>
       );
     }
-    
+
     if (priceRange) {
       return (
         <Typography variant="textMd" style={styles.price}>
@@ -65,7 +65,7 @@ const ProductCard: React.FC<ProductCardProps> = ({
         </Typography>
       );
     }
-    
+
     return null;
   };
 
@@ -87,7 +87,7 @@ const ProductCard: React.FC<ProductCardProps> = ({
       {/* Product Information Section */}
       <View style={styles.infoContainer}>
         {/* Stock Indicator */}
-        {quantity !== undefined && (status===ProductStatusEnum.ACCEPTED) && (
+        {quantity !== undefined && (status === ProductStatusEnum.ACCEPTED) && (
           <View style={[
             styles.stockIndicator,
             quantity > 0 ? styles.inStockIndicator : styles.outOfStockIndicator
@@ -96,14 +96,27 @@ const ProductCard: React.FC<ProductCardProps> = ({
               styles.stockDot,
               quantity > 0 ? styles.inStockDot : styles.outOfStockDot
             ]} />
-            <Typography variant="textXs" style={[styles.stockText, {color:quantity>0 ? theme.colors.success[700]: theme.colors.error[700],}]} >
+            <Typography variant="textXs" style={[styles.stockText, { color: quantity > 0 ? theme.colors.success[700] : theme.colors.error[700], }]} >
               {quantity > 0 ? 'In-Stock' : 'Out of Stock'}
             </Typography>
           </View>
         )}
-
+        {badge != undefined && (badge.text === "Active Offer" || badge.text === "Inactive Offer") &&
+          <View style={[
+            styles.stockIndicator,
+            badge.text === "Active Offer" ? styles.inStockIndicator : styles.outOfStockIndicator
+          ]}>
+            <View style={[
+              styles.stockDot,
+              badge.text === "Active Offer" ? styles.inStockDot : styles.outOfStockDot
+            ]} />
+            <Typography variant="textXs" style={[styles.stockText, { color: badge.color }]} >
+              {badge.text}
+            </Typography>
+          </View>
+        }
         {
-          status===ProductStatusEnum.PENDING &&
+          status === ProductStatusEnum.PENDING &&
           <View style={[
             styles.stockIndicator,
             styles.outOfStockIndicator
@@ -112,16 +125,16 @@ const ProductCard: React.FC<ProductCardProps> = ({
               styles.stockDot,
               styles.outOfStockDot
             ]} />
-            <Typography variant="textXs" style={[styles.stockText, {color:theme.colors.warning[700],}]} >
+            <Typography variant="textXs" style={[styles.stockText, { color: theme.colors.warning[700], }]} >
               {'On-Hold'}
             </Typography>
           </View>
         }
-        
+
         <Typography variant="textSm" style={styles.title}>
           {title}
         </Typography>
-        
+
         {subtitle && (
           <Typography variant="textXs" style={styles.quantity}>
             {subtitle}
@@ -133,54 +146,54 @@ const ProductCard: React.FC<ProductCardProps> = ({
             {quantity} Qty.
           </Typography>
         )}
-        
-        <View style={{paddingTop:2}}>
-        {renderPrice()}
+
+        <View style={{ paddingTop: 2 }}>
+          {renderPrice()}
         </View>
       </View>
 
-              {/* Action Buttons Section */}
-        {showActions && (
-          <View style={styles.rightContainer}>
-            <View style={styles.actionsContainer}>
-              {onEdit && (
-                <TouchableOpacity style={styles.actionButton} onPress={onEdit}>
-                  <EditIcon size={20} color="#000000" />
-                </TouchableOpacity>
-              )}
-              
-              {onDelete && (
-                <TouchableOpacity style={styles.actionButton} onPress={onDelete}>
-                  <TrashIcon size={20} color="#000000" />
-                </TouchableOpacity>
-              )}
-            </View>
-            
-            {/* Spacer to push activate/deactivate button to bottom */}
-            <View style={styles.spacer} />
-            
-            {/* Activate/Deactivate Button */}
-            {onToggleStatus && (status===ProductStatusEnum.ACCEPTED) && (
-              <TouchableOpacity 
-                style={[
-                  styles.toggleButton,
-                  isActive ? styles.deactivateButton : styles.activateButton
-                ]} 
-                onPress={onToggleStatus}
-              >
-                <Typography 
-                  variant="textXs" 
-                  style={[
-                    styles.toggleButtonText,
-                    isActive ? styles.deactivateButtonText : styles.activateButtonText
-                  ]}
-                >
-                  {isActive ? 'Deactivate' : 'Activate'}
-                </Typography>
+      {/* Action Buttons Section */}
+      {showActions && (
+        <View style={styles.rightContainer}>
+          <View style={styles.actionsContainer}>
+            {onEdit && (
+              <TouchableOpacity style={styles.actionButton} onPress={onEdit}>
+                <EditIcon size={20} color="#000000" />
+              </TouchableOpacity>
+            )}
+
+            {onDelete && (
+              <TouchableOpacity style={styles.actionButton} onPress={onDelete}>
+                <TrashIcon size={20} color="#000000" />
               </TouchableOpacity>
             )}
           </View>
-        )}
+
+          {/* Spacer to push activate/deactivate button to bottom */}
+          <View style={styles.spacer} />
+
+          {/* Activate/Deactivate Button */}
+          {onToggleStatus && (
+            <TouchableOpacity
+              style={[
+                styles.toggleButton,
+                isActive ? styles.deactivateButton : styles.activateButton
+              ]}
+              onPress={onToggleStatus}
+            >
+              <Typography
+                variant="textXs"
+                style={[
+                  styles.toggleButtonText,
+                  isActive ? styles.deactivateButtonText : styles.activateButtonText
+                ]}
+              >
+                {isActive ? 'Deactivate' : 'Activate'}
+              </Typography>
+            </TouchableOpacity>
+          )}
+        </View>
+      )}
     </View>
   );
 };
@@ -193,26 +206,26 @@ const styles = StyleSheet.create({
     padding: 12,
     marginVertical: 8,
     alignItems: 'flex-start',
-    borderStyle:'solid',
-    borderWidth:1,
+    borderStyle: 'solid',
+    borderWidth: 1,
     borderColor: theme.colors.gray[200]
   },
   imageContainer: {
     position: 'relative',
     marginRight: 12,
-     padding:10
+    padding: 10
   },
   productImage: {
     width: 80,
     height: 100,
     borderRadius: 8,
     backgroundColor: theme.colors.gray[100],
-    objectFit:'contain',
-   
+    objectFit: 'contain',
+
   },
   placeholderImage: {
     width: 80,
-    height:100,
+    height: 100,
     borderRadius: 8,
     backgroundColor: theme.colors.gray[200],
     justifyContent: 'center',
@@ -239,7 +252,7 @@ const styles = StyleSheet.create({
   },
   infoContainer: {
     flex: 1,
-    gap: 4,
+    gap: 4
   },
   title: {
     color: theme.colors.gray[900],
@@ -260,16 +273,16 @@ const styles = StyleSheet.create({
     color: theme.colors.primary[900],
     fontWeight: '600',
   },
-  rightContainer:{
-    flexDirection:'column',
-    justifyContent:'flex-start',
+  rightContainer: {
+    flexDirection: 'column',
+    justifyContent: 'flex-start',
     alignItems: 'flex-end',
     gap: 8,
   },
   actionsContainer: {
     gap: 8,
     alignItems: 'flex-start',
-    flexDirection:'row'
+    flexDirection: 'row'
   },
   actionButton: {
     padding: 2,
@@ -278,14 +291,17 @@ const styles = StyleSheet.create({
   spacer: {
     flex: 1,
   },
-      toggleButton: {
-      paddingHorizontal: 12,
-      paddingVertical: 6,
-      borderRadius: 6,
-      borderWidth: 1,
-      minWidth: 80,
-      alignItems: 'center',
-    },
+  toggleButton: {
+    position: 'absolute',
+    bottom: 6,
+    right: 6,
+    paddingHorizontal: 8,
+    paddingVertical: 6,
+    borderRadius: 6,
+    borderWidth: 1,
+    minWidth: 80,
+    alignItems: 'center',
+  },
   activateButton: {
     borderColor: theme.colors.success[300],
   },
@@ -315,7 +331,7 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.success[50],
   },
   outOfStockIndicator: {
-    backgroundColor:theme.colors.error[50],
+    backgroundColor: theme.colors.error[50],
   },
   stockDot: {
     width: 6,

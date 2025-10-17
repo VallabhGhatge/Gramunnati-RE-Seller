@@ -31,6 +31,7 @@ const AddProductScreen = () => {
 
   const [productName, setProductName] = useState(route.params?.productName || "")
   const [category, setCategory] = useState(route.params?.category || "")
+  const [productCode, setProductCode] = useState(route.params?.productCode || "")
   const [variants, setVariants] = useState<any[]>(route.params?.variants || [])
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null)
   const [searchQuery, setSearchQuery] = useState("")
@@ -88,7 +89,7 @@ const AddProductScreen = () => {
           <View style={styles.searchContainer}>
             <SearchInput
               value={productName}
-              onChangeText={handleProductNameChange}
+              onChangeText={(text)=>handleProductNameChange(text)}
               placeholder={t('Enter product name')}
               style={styles.input}
               searchResults={searchResults?.r?.data?.data || []}
@@ -114,6 +115,21 @@ const AddProductScreen = () => {
             placeholder={t('Select category')}
             style={styles.input}
             disabled={isCopyingProduct} // Disable during copy operation
+          />
+        )
+      },
+      {
+        id: 'productCode',
+        type: 'input',
+        title: t('Product Code'),
+        content: (
+          <Input
+            value={productCode}
+            type="text"
+            onChangeText={setProductCode}
+            placeholder={t('Enter Product Code')}
+            style={styles.input}
+            disabled={isCopyingProduct}
           />
         )
       }
@@ -186,9 +202,10 @@ const AddProductScreen = () => {
     console.log("Inside Handle select User Id", userData?.id)
     if (product.status === ProductStatusEnum.ACCEPTED || userData?.sellerProfile?.id === product.sellerId) {
       console.log("Adopt")
-      setIsCopyingProduct(true)
+      // setIsCopyingProduct(true)
       setSelectedProduct(product);
       setProductName(product.productName);
+      setProductCode(product.productCode);
       setOriginalProductId(product.id)
       setCategory(product.category);
       setVariants(product.variants);
@@ -213,7 +230,9 @@ const AddProductScreen = () => {
 
   const handleAddVariant = async () => {
     if (isCopyingProduct && originalProductId) {
-      if (productAlreadyCreated) {
+      console.log(isCopyingProduct, originalProductId)
+      console.log(selectedProduct)
+      if (productAlreadyCreated || (selectedProduct?.sellerId===userData?.sellerProfile?.id)) {
         dispatch(openSheet({
           contentType: SheetContentType.VARIANT_FORM,
           contentProps: {
@@ -264,6 +283,7 @@ const AddProductScreen = () => {
         const result = await createProduct({
           productName: productName.trim(),
           category: category,
+          productCode:productCode
         }).unwrap();
 
         console.log("Product created successfully:", result);

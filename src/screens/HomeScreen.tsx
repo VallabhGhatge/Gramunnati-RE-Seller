@@ -1,22 +1,55 @@
 import React, { useState } from 'react';
-import { View, ScrollView, StatusBar, SafeAreaView } from 'react-native';
+import { View, ScrollView, SafeAreaView, ActivityIndicator, Text } from 'react-native';
 import colors from '../theme/colors';
 import { mockHomeData } from '../data/homeData';
 import {
-  PageIndicator,
   RevenueHeader,
   StoreOverviewSection,
 } from '../components/home';
 import SimpleRevenueChart from '../components/home/SimpleRevenueChart';
 import GradientBackground from '../components/home/GradientBackground';
+import PeriodFilterModal from '../components/home/PeriodFilterModal';
+import { useGetRevenueGraphQuery, RevenueFilter, useGetProductsCountQuery, useGetOrdersCountQuery } from '../redux/apis/seller.api';
+
+const filterLabelMap: Record<RevenueFilter, string> = {
+  TODAY: 'Today',
+  YESTERDAY: 'Yesterday',
+  CURRENT_WEEK: 'This Week',
+  LAST_WEEK: 'Last Week',
+  CURRENT_MONTH: 'This Month',
+  LAST_MONTH: 'Last Month',
+  CURRENT_YEAR: 'This Year',
+  LAST_YEAR: 'Last Year',
+};
 
 const HomeScreen = () => {
-  const [currentPeriod, setCurrentPeriod] = useState(mockHomeData.revenuePeriod);
-  const currentMonthData = mockHomeData.revenueData.find(item => item.isCurrent);
+  const [selectedFilter, setSelectedFilter] = useState<RevenueFilter>('CURRENT_MONTH');
+  const [activeFilter, setActiveFilter] = useState<RevenueFilter>('CURRENT_MONTH');
+  const [inactiveFilter, setInactiveFilter] = useState<RevenueFilter>('CURRENT_MONTH');
+  const [ordersFilter, setOrdersFilter] = useState<RevenueFilter>('CURRENT_MONTH');
+  const [showFilterModal, setShowFilterModal] = useState(false);
+  const [showCardFilterModal, setShowCardFilterModal] = useState(false);
+  const [filteringCard, setFilteringCard] = useState<'active-products' | 'inactive-products' | 'total-orders' | null>(null);
+
+  // Fetch revenue data with RTK Query
+  const { 
+    data: revenueData, 
+    isLoading, 
+    isError, 
+    error,
+    refetch 
+  } = useGetRevenueGraphQuery({ filter: selectedFilter });
+
+  const { data: activeProductsData, isLoading: loadingActive } = useGetProductsCountQuery({ filter: activeFilter, isActive: true });
+  const { data: inactiveProductsData, isLoading: loadingInactive } = useGetProductsCountQuery({ filter: inactiveFilter, isActive: false });
+  const { data: ordersData, isLoading: loadingOrders } = useGetOrdersCountQuery({ filter: ordersFilter });
 
   const handlePeriodPress = () => {
-    // TODO: Implement period selection modal
-    console.log('Period selector pressed');
+    setShowFilterModal(true);
+  };
+
+  const handleSelectFilter = (filter: RevenueFilter) => {
+    setSelectedFilter(filter);
   };
 
   const handleCardActionPress = (cardId: string) => {
@@ -25,38 +58,120 @@ const HomeScreen = () => {
   };
 
   const handleCardFilterPress = (cardId: string) => {
-    // TODO: Show filter options
-    console.log('Card filter pressed:', cardId);
+    setFilteringCard(cardId as any);
+    setShowCardFilterModal(true);
   };
+
+  const getCardSelectedFilter = (): RevenueFilter => {
+    if (filteringCard === 'active-products') return activeFilter;
+    if (filteringCard === 'inactive-products') return inactiveFilter;
+    if (filteringCard === 'total-orders') return ordersFilter;
+    return 'CURRENT_MONTH';
+  };
+
+  const handleSelectCardFilter = (filter: RevenueFilter) => {
+    if (filteringCard === 'active-products') setActiveFilter(filter);
+    else if (filteringCard === 'inactive-products') setInactiveFilter(filter);
+    else if (filteringCard === 'total-orders') setOrdersFilter(filter);
+  };
+
+  // Extract data from API response
+  const totalRevenue = revenueData?.r?.data?.totalRevenue ?? 0;
+  const xAxis = revenueData?.r?.data?.xAxis ?? [];
+  const yAxis = revenueData?.r?.data?.yAxis ?? [];
+  const currentPeriod = filterLabelMap[selectedFilter];
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.primary[600] }}>
-      {/* <StatusBar barStyle="light-content" backgroundColor={colors.primary[600]} /> */}
-      
       <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false}>
         {/* Top Section - Revenue with Gradient Background */}
-        <View style={{ position: 'relative', height: 400 }}>
+        <View style={{ position: 'relative', minHeight: 400 }}>
           <GradientBackground height={400} />
           <View style={{ position: 'relative', zIndex: 1, paddingTop: 40 }}>
             <RevenueHeader
-              totalRevenue={mockHomeData.totalRevenue}
+              totalRevenue={totalRevenue}
               period={currentPeriod}
               onPeriodPress={handlePeriodPress}
             />
-            <SimpleRevenueChart
-              data={mockHomeData.revenueData}
-              currentValue={currentMonthData?.value}
-            />
+            
+            {isError ? (
+              <View style={{ 
+                marginTop: 20, 
+                paddingHorizontal: 20, 
+                alignItems: 'center',
+                backgroundColor: 'rgba(255, 255, 255, 0.2)',
+                marginHorizontal: 20,
+                borderRadius: 16,
+                padding: 20,
+              }}>
+                <Text style={{ color: 'white', textAlign: 'center', marginBottom: 8 }}>
+                  Failed to load revenue data
+                </Text>
+                <Text style={{ color: 'white', fontSize: 12, opacity: 0.8 }}>
+                  {error && 'status' in error ? `Error: ${error.status}` : 'Network error'}
+                </Text>
+              </View>
+            ) : (
+              <SimpleRevenueChart
+                xAxis={xAxis}
+                yAxis={yAxis}
+                loading={isLoading}
+              />
+            )}
           </View>
         </View>
 
         {/* Bottom Section - Store Overview */}
         <StoreOverviewSection
-          data={mockHomeData.storeOverview}
+          data={[
+            {
+              id: 'active-products',
+              title: 'Total Active Products',
+              value: loadingActive ? '—' : (activeProductsData?.r?.data?.totalProducts ?? 0).toLocaleString('en-IN'),
+              actionText: 'View All Products',
+              filterText: filterLabelMap[activeFilter],
+              icon: '✓',
+              color: '#22C55E',
+            },
+            {
+              id: 'inactive-products',
+              title: 'Total Inactive Products',
+              value: loadingInactive ? '—' : (inactiveProductsData?.r?.data?.totalProducts ?? 0).toLocaleString('en-IN'),
+              actionText: 'Manage Products',
+              filterText: filterLabelMap[inactiveFilter],
+              icon: '✕',
+              color: '#EF4444',
+            },
+            {
+              id: 'total-orders',
+              title: 'Total Orders',
+              value: loadingOrders ? '—' : (ordersData?.r?.data?.totalOrders ?? 0).toLocaleString('en-IN'),
+              actionText: 'View Order History',
+              filterText: filterLabelMap[ordersFilter],
+              icon: '📦',
+              color: '#3B82F6',
+            },
+          ]}
           onCardActionPress={handleCardActionPress}
           onCardFilterPress={handleCardFilterPress}
         />
       </ScrollView>
+
+      {/* Period Filter Modal */}
+      <PeriodFilterModal
+        visible={showFilterModal}
+        onClose={() => setShowFilterModal(false)}
+        selectedFilter={selectedFilter}
+        onSelectFilter={handleSelectFilter}
+      />
+
+      {/* Card Filter Modal */}
+      <PeriodFilterModal
+        visible={showCardFilterModal}
+        onClose={() => setShowCardFilterModal(false)}
+        selectedFilter={getCardSelectedFilter()}
+        onSelectFilter={handleSelectCardFilter}
+      />
     </SafeAreaView>
   );
 };
