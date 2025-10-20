@@ -61,7 +61,11 @@ const ProfileScreen = () => {
   };
 
   const handleComboManagement = () => {
-    console.log('Navigate to Combo Management');
+    NavigationService.navigate('ComboManagement');
+  };
+
+  const handleHelpAndSupport = () => {
+    NavigationService.navigate('HelpAndSupport');
   };
 
   const handleLanguageChange = () => {
@@ -85,42 +89,42 @@ const ProfileScreen = () => {
     toggleValue?: boolean;
     onToggleChange?: (value: boolean) => void;
     textColor?: string;
-  }> = ({ 
-    icon: Icon, 
-    title, 
-    onPress, 
-    showArrow = true, 
+  }> = ({
+    icon: Icon,
+    title,
+    onPress,
+    showArrow = true,
     showToggle = false,
     toggleValue = false,
-    onToggleChange = () => {},
+    onToggleChange = () => { },
     textColor = theme.colors.gray[800]
   }) => (
-    <TouchableOpacity 
-      style={styles.sectionItem} 
-      onPress={onPress}
-      activeOpacity={0.7}
-      disabled={showToggle}
-    >
-      <View style={styles.sectionItemLeft}>
-        <Icon />
-        <Typography variant="textMd" style={[styles.sectionItemText, { color: textColor }]}>
-          {title}
-        </Typography>
-      </View>
-      <View style={styles.sectionItemRight}>
-        {showToggle ? (
-          <Switch
-            value={toggleValue}
-            onValueChange={onToggleChange}
-            trackColor={{ false: theme.colors.gray[200], true: theme.colors.primary[600] }}
-            thumbColor={toggleValue ? '#fff' : theme.colors.gray[300]}
-          />
-        ) : showArrow ? (
-          <RightArrowIcon2 color={theme.colors.gray[400]} width={16} height={16} />
-        ) : null}
-      </View>
-    </TouchableOpacity>
-  );
+      <TouchableOpacity
+        style={styles.sectionItem}
+        onPress={onPress}
+        activeOpacity={0.7}
+        disabled={showToggle}
+      >
+        <View style={styles.sectionItemLeft}>
+          <Icon />
+          <Typography variant="textMd" style={[styles.sectionItemText, { color: textColor }]}>
+            {title}
+          </Typography>
+        </View>
+        <View style={styles.sectionItemRight}>
+          {showToggle ? (
+            <Switch
+              value={toggleValue}
+              onValueChange={onToggleChange}
+              trackColor={{ false: theme.colors.gray[200], true: theme.colors.primary[600] }}
+              thumbColor={toggleValue ? '#fff' : theme.colors.gray[300]}
+            />
+          ) : showArrow ? (
+            <RightArrowIcon2 color={theme.colors.gray[400]} width={16} height={16} />
+          ) : null}
+        </View>
+      </TouchableOpacity>
+    );
 
   return (
     <View style={styles.container}>
@@ -141,41 +145,47 @@ const ProfileScreen = () => {
           <Typography variant="textSm" style={styles.sectionTitle}>
             Personal Details
           </Typography>
-          
+
           <ProfileSectionItem
             icon={BasicDetailsIcon}
             title="Basic Details"
             onPress={handleBasicDetails}
           />
-          
+
           <ProfileSectionItem
             icon={ShopDetailsIcon}
             title="Shop/Clinic Details"
             onPress={handleShopDetails}
           />
-          
+
           <ProfileSectionItem
             icon={ShopTimingsIcon}
             title="Shop timings"
             onPress={handleShopTimings}
           />
-          
+
           <ProfileSectionItem
             icon={BankDetailsIcon}
             title="Bank Details"
             onPress={handleBankDetails}
           />
-          
+
           <ProfileSectionItem
             icon={OfferManagementIcon}
             title="Offer Management"
             onPress={handleOfferManagement}
           />
-          
+
           <ProfileSectionItem
             icon={ComboManagementIcon}
             title="Combo Management"
             onPress={handleComboManagement}
+          />
+
+          <ProfileSectionItem
+            icon={ComboManagementIcon}
+            title="Help and support"
+            onPress={handleHelpAndSupport}
           />
         </View>
 
@@ -184,29 +194,29 @@ const ProfileScreen = () => {
           <Typography variant="textSm" style={styles.sectionTitle}>
             App Settings
           </Typography>
-          
+
           <ProfileSectionItem
             icon={NotificationsIcon}
             title="Notifications"
-            onPress={() => {}}
+            onPress={() => { }}
             showArrow={false}
             showToggle={true}
             toggleValue={notificationsEnabled}
             onToggleChange={setNotificationsEnabled}
           />
-          
+
           <ProfileSectionItem
             icon={LanguageIcon}
             title="Change App Language"
             onPress={handleLanguageChange}
           />
-          
+
           <ProfileSectionItem
             icon={ShareEarnIcon}
             title="Share and Earn"
             onPress={handleShareEarn}
           />
-          
+
           <ProfileSectionItem
             icon={TermsIcon}
             title="Terms and Policies"
@@ -237,13 +247,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'flex-start',
     paddingHorizontal: 20,
-    gap:4,
+    gap: 4,
     paddingTop: 60,
     paddingBottom: 20,
     borderBottomWidth: 1,
     borderBottomColor: theme.colors.gray[100],
-    borderWidth:1,
-    borderColor:theme.colors.gray[100],
+    borderWidth: 1,
+    borderColor: theme.colors.gray[100],
   },
   backButton: {
     padding: 4,

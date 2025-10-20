@@ -23,6 +23,12 @@ export interface ProductVariant {
   productId: number;
   createdAt: string;
   updatedAt: string;
+  variantFiles?: Array<{
+    id: number;
+    url: string;
+    variantId: number;
+    uploadedAt: string;
+  }>;
 }
 
 export interface CreateVariantRequest {
@@ -192,6 +198,7 @@ export interface Offer {
     status: string;
     price: number;
     isDeleted: boolean;
+    variantFiles?:any
   };
 }
 
@@ -232,6 +239,95 @@ export interface CreateOfferResponse {
   md: any;
   r: {
     data: Offer;
+  };
+  s: {
+    s: boolean;
+    m: string;
+    c: number;
+  };
+}
+
+// Combo Management Types
+export interface ComboFile {
+  id: number;
+  comboId: number;
+  url: string;
+  uploadedAt: string;
+}
+
+export interface ComboItem {
+  id: number;
+  comboId: number;
+  productId: number;
+  variantId: number;
+  product: Product;
+  fileUrl: string;
+}
+
+export interface ComboValidity {
+  id: number;
+  comboId: number;
+  startDate: string;
+  endDate: string;
+  isEnabled: boolean;
+}
+
+export interface Combo {
+  id: number;
+  comboName: string;
+  description: string;
+  sellerId: number;
+  totalPrice: number;
+  comboPrice: number;
+  comboPercent: number;
+  offerPrice: number;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+  isDeleted: boolean;
+  comboFiles: ComboFile[];
+  comboItems: ComboItem[];
+  comboValidity: ComboValidity[];
+}
+
+export interface CombosListResponse {
+  md: any;
+  r: {
+    data: {
+      page: number;
+      limit: number;
+      total: number;
+      data: Combo[];
+    };
+  };
+  s: {
+    s: boolean;
+    m: string;
+    c: number;
+  };
+}
+
+export interface CreateComboRequest {
+  comboId?: string;
+  productIds: string;
+  variantIds: string;
+  offerPrice: number;
+  validity: Array<{
+    startDate: string;
+    endDate: string;
+    isEnabled: boolean;
+  }>;
+  files?: any[];
+  comboPercent: number;
+  comboName: string;
+  comboPrice: number;
+  description: string;
+}
+
+export interface CreateComboResponse {
+  md: any;
+  r: {
+    data: Combo;
   };
   s: {
     s: boolean;
@@ -784,6 +880,93 @@ export const productApi = createApi({
         }
       },
     }),
+
+    // Combo Management APIs
+    getCombos: builder.query<CombosListResponse, { page?: number; limit?: number; status?: string }>({
+      query: (params) => {
+        const searchParams = new URLSearchParams();
+        if (params.page) searchParams.append('page', params.page.toString());
+        if (params.limit) searchParams.append('limit', params.limit.toString());
+        if (params.status) searchParams.append('status', params.status);
+        
+        const url = `/combo/paginated?${searchParams.toString()}`;
+        
+        console.log('🔵 Get Combos Request:', url);
+        return {
+          url,
+          method: 'GET',
+          headers: {
+            'accept': '*/*',
+          },
+        };
+      },
+      providesTags: ['Product'],
+      async onQueryStarted(_, { queryFulfilled }) {
+        try {
+          const { data } = await queryFulfilled;
+          console.log('✅ Get Combos Response:', JSON.stringify(data, null, 2));
+        } catch (error) {
+          console.error('❌ Get Combos Error:', error);
+        }
+      },
+    }),
+
+    createCombo: builder.mutation<CreateComboResponse, CreateComboRequest>({
+      query: (data) => {
+        // Create FormData for multipart/form-data
+        const formData = new FormData();
+        
+        // Add text fields
+        if (data.comboId) formData.append('comboId', data.comboId);
+        formData.append('productIds', data.productIds);
+        formData.append('variantIds', data.variantIds);
+        formData.append('offerPrice', data.offerPrice.toString());
+        formData.append('validity', JSON.stringify(data.validity));
+        formData.append('comboPercent', data.comboPercent.toString());
+        formData.append('comboName', data.comboName);
+        formData.append('comboPrice', data.comboPrice.toString());
+        formData.append('description', data.description);
+        
+        // Add files if present
+        if (data.files && data.files.length > 0) {
+          data.files.forEach((file, index) => {
+            formData.append('files', file as any);
+          });
+        }
+        
+        console.log('🔵 Create Combo Request (FormData):', {
+          comboId: data.comboId,
+          productIds: data.productIds,
+          variantIds: data.variantIds,
+          offerPrice: data.offerPrice,
+          validity: data.validity,
+          comboPercent: data.comboPercent,
+          comboName: data.comboName,
+          comboPrice: data.comboPrice,
+          description: data.description,
+          hasFiles: !!(data.files && data.files.length > 0),
+          fileCount: data.files ? data.files.length : 0,
+        });
+        
+        return {
+          url: '/combo',
+          method: 'POST',
+          body: formData,
+          headers: {
+            'accept': '*/*',
+          },
+        };
+      },
+      invalidatesTags: ['Product'],
+      async onQueryStarted(_, { queryFulfilled }) {
+        try {
+          const { data } = await queryFulfilled;
+          console.log('✅ Create Combo Response:', JSON.stringify(data, null, 2));
+        } catch (error: any) {
+          console.error('❌ Create Combo Error:', error);
+        }
+      },
+    }),
   }),
 });
 
@@ -801,6 +984,8 @@ export const {
   useGetOffersQuery,
   useCreateOfferMutation,
   useToggleOfferStatusMutation,
+  useGetCombosQuery,
+  useCreateComboMutation,
 } = productApi; 
 
 

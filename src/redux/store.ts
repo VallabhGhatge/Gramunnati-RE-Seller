@@ -8,6 +8,7 @@ import { authApi } from './apis/auth.api';
 import { onboardingApi } from './apis/onboarding.api';
 import { productApi } from './apis/product.api';
 import { sellerApi } from './apis/seller.api';
+import { complaintApi } from './apis/complaint.api';
 
 // Enhanced Redux storage adapter for MMKV
 const reduxStorage = {
@@ -47,7 +48,7 @@ const apiPersistConfig = {
 const rootPersistConfig = {
   key: 'root',
   storage: reduxStorage,
-  blacklist: [authApi.reducerPath, onboardingApi.reducerPath, productApi.reducerPath, sellerApi.reducerPath, 'common'], // Exclude APIs and common from root persist
+  blacklist: [authApi.reducerPath, onboardingApi.reducerPath, productApi.reducerPath, sellerApi.reducerPath, complaintApi.reducerPath, 'common'], // Exclude APIs and common from root persist
   version: 1, // Version helps with migrations
   migrate: (state: any) => {
     // Migration logic if needed
@@ -62,7 +63,8 @@ const appReducer = combineReducers({
     [authApi.reducerPath]: authApi.reducer,
     [onboardingApi.reducerPath]: onboardingApi.reducer,
     [productApi.reducerPath]: productApi.reducer,
-    [sellerApi.reducerPath]: sellerApi.reducer
+    [sellerApi.reducerPath]: sellerApi.reducer,
+    [complaintApi.reducerPath]: complaintApi.reducer
 });
 
 // Root reducer with reset capability
@@ -92,7 +94,7 @@ export const store = configureStore({
       serializableCheck: {
         ignoredActions: [FLUSH, REHYDRATE, PAUSE, PERSIST, PURGE, REGISTER]
       }
-    }).concat(authApi.middleware, onboardingApi.middleware, productApi.middleware, sellerApi.middleware),
+    }).concat(authApi.middleware, onboardingApi.middleware, productApi.middleware, sellerApi.middleware, complaintApi.middleware),
   devTools: process.env.NODE_ENV !== 'production',
 });
 

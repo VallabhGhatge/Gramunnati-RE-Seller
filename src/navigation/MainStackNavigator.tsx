@@ -8,7 +8,11 @@ import ShopTimingsScreen from '../screens/ShopTimingsScreen';
 import BankDetailsScreen from '../screens/BankDetailsScreen';
 import OfferManagementScreen from '../screens/OfferManagementScreen';
 import CreateOfferScreen from '../screens/CreateOfferScreen';
+import ComboManagementScreen from '../screens/ComboManagementScreen';
+import CreateComboScreen from '../screens/CreateComboScreen';
 import OrderDetailsScreen from '../screens/OrderDetailsScreen';
+import HelpAndSupportScreen from '../screens/HelpAndSupportScreen';
+import RaiseComplaintScreen from '../screens/RaiseComplaintScreen';
 
 export type MainStackParamList = {
   MainTabs: { screen?: string } | undefined;
@@ -26,7 +30,11 @@ export type MainStackParamList = {
   BankDetails: undefined;
   OfferManagement: undefined;
   CreateOffer: undefined;
+  ComboManagement: undefined;
+  CreateCombo: undefined;
   OrderDetails: { orderId: string } | undefined;
+  HelpAndSupport: undefined;
+  RaiseComplaint: undefined;
 };
 
 const Stack = createNativeStackNavigator<MainStackParamList>();
@@ -42,7 +50,11 @@ const MainStackNavigator = () => {
       <Stack.Screen name="BankDetails" component={BankDetailsScreen} />
       <Stack.Screen name="OfferManagement" component={OfferManagementScreen} />
       <Stack.Screen name="CreateOffer" component={CreateOfferScreen} />
+      <Stack.Screen name="ComboManagement" component={ComboManagementScreen} />
+      <Stack.Screen name="CreateCombo" component={CreateComboScreen} />
       <Stack.Screen name="OrderDetails" component={OrderDetailsScreen} />
+      <Stack.Screen name="HelpAndSupport" component={HelpAndSupportScreen} />
+      <Stack.Screen name="RaiseComplaint" component={RaiseComplaintScreen} />
     </Stack.Navigator>
   );
 };

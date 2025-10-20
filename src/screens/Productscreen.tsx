@@ -606,6 +606,8 @@ const styles = StyleSheet.create({
   },
   emptySubtext: {
     color: theme.colors.gray[500],
+    fontWeight:400,
+    textAlign:'center'
   },
 })
 

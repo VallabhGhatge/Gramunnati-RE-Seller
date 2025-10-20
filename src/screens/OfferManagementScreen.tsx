@@ -177,11 +177,12 @@ const OfferManagementScreen = () => {
             ? `${formatDate(startDate)} - ${formatDate(endDate)}`
             : 'No date range'
         }
-        image={''}
+        image={item.variant.variantFiles[0].url}
         badge={{
           text: isActive ? 'Active Offer' : 'Inactive Offer',
           color: isActive ? '#10B981' : '#EF4444'
         }}
+        originalPrice={item.originalPrice}
         price={formatPrice(item.offerPrice)}
         isActive={isActive}
         onToggleStatus={() => handleToggleOfferStatus(item)}

@@ -10,6 +10,7 @@ interface ProductCardProps {
   title: string;
   subtitle?: string;
   price?: string;
+  originalPrice?:any;
   priceRange?: {
     min: number;
     max: number;
@@ -26,7 +27,13 @@ interface ProductCardProps {
   isActive?: boolean;
   onToggleStatus?: () => void;
   style?: any;
-  status?: any
+  status?: any;
+  discount?: string;
+  showProducts?: boolean;
+  products?: Array<{
+    name: string;
+    quantity: string;
+  }>;
 }
 
 const ProductCard: React.FC<ProductCardProps> = ({
@@ -34,6 +41,7 @@ const ProductCard: React.FC<ProductCardProps> = ({
   title,
   subtitle,
   price,
+  originalPrice,
   priceRange,
   quantity,
   image,
@@ -44,17 +52,33 @@ const ProductCard: React.FC<ProductCardProps> = ({
   isActive = false,
   onToggleStatus,
   style,
+  discount,
+  showProducts = false,
+  products = [],
 }) => {
   const formatPrice = (amount: number) => {
     return `₹${amount.toLocaleString('en-IN')}`;
   };
 
   const renderPrice = () => {
-    if (price) {
+
+    if (price || originalPrice) {
       return (
-        <Typography variant="textSm" style={styles.price}>
-          ₹{price}
-        </Typography>
+        <View style={styles.priceContainer}>
+          <Typography variant="textSm" style={styles.price}>
+            ₹{price}
+          </Typography>
+          {discount && (
+            <Typography variant="textSm" style={styles.discount}>
+              | {discount}
+            </Typography>
+          )}
+          {originalPrice && (
+            <Typography variant="textSm" style={styles.originalPrice}>
+              ₹{originalPrice}
+            </Typography>
+          )}
+        </View>
       );
     }
 
@@ -67,6 +91,25 @@ const ProductCard: React.FC<ProductCardProps> = ({
     }
 
     return null;
+  };
+
+  const renderProductsList = () => {
+    if (!showProducts || products.length === 0) return null;
+
+    return (
+      <View style={styles.productsList}>
+        {products.map((product, index) => (
+          <View key={index} style={styles.productItem}>
+            <Typography variant="textXs" style={styles.productName}>
+              {product.name}
+            </Typography>
+            <Typography variant="textXs" style={styles.productQuantity}>
+              {product.quantity}
+            </Typography>
+          </View>
+        ))}
+      </View>
+    );
   };
 
   return (
@@ -150,6 +193,9 @@ const ProductCard: React.FC<ProductCardProps> = ({
         <View style={{ paddingTop: 2 }}>
           {renderPrice()}
         </View>
+
+        {/* Products List for Combos */}
+        {renderProductsList()}
       </View>
 
       {/* Action Buttons Section */}
@@ -269,9 +315,19 @@ const styles = StyleSheet.create({
     fontWeight: '500',
     marginBottom: 4,
   },
+  priceContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
   price: {
     color: theme.colors.primary[900],
     fontWeight: '600',
+  },
+  originalPrice: {
+    color: theme.colors.gray[500],
+    fontWeight: '500',
+    textDecorationLine: 'line-through',
   },
   rightContainer: {
     flexDirection: 'column',
@@ -347,6 +403,31 @@ const styles = StyleSheet.create({
   },
   stockText: {
     fontWeight: '500',
+  },
+  discount: {
+    color: theme.colors.primary[600],
+    fontWeight: '600',
+  },
+  productsList: {
+    marginTop: 8,
+    paddingTop: 8,
+    borderTopWidth: 1,
+    borderTopColor: theme.colors.gray[200],
+  },
+  productItem: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 4,
+  },
+  productName: {
+    color: theme.colors.gray[500],
+    fontWeight:400,
+    flex: 1,
+  },
+  productQuantity: {
+    color: theme.colors.gray[500],
+    fontWeight:400,
   },
 });
 

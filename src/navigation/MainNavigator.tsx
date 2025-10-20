@@ -16,6 +16,7 @@ import ProfileIcon from '../components/icons/ProfileIcon';
 import ProductsIcon from '../components/icons/ProductsIcon';
 import PaymentsIcon from '../components/icons/PaymentsIcon';
 import Productscreen from '../screens/Productscreen';
+import PaymentScreen from '../screens/PaymentScreen';
 // If you haven't installed these, run: npm install react-native-vector-icons
 // import Ionicons from 'react-native-vector-icons/Ionicons';
 // import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
@@ -113,7 +114,7 @@ function MainNavigator() {
       <Tab.Screen name="Home" component={HomeScreen} options={{ tabBarLabel: 'Home' }} />
       <Tab.Screen name="Products" component={Productscreen} options={{ tabBarLabel: 'Products' }} />
       <Tab.Screen name="Orders" component={OrdersScreen} options={{ tabBarLabel: 'Orders' }} />
-      <Tab.Screen name="Payments" component={BagScreen} options={{ tabBarLabel: 'Payments' }} />
+      <Tab.Screen name="Payments" component={PaymentScreen} options={{ tabBarLabel: 'Payments' }} />
       <Tab.Screen name="Profile" component={ProfileScreen} options={{ tabBarLabel: 'Profile' }} />
     </Tab.Navigator>
   );
