@@ -8,6 +8,7 @@ import GlobalBottomSheet from '../components/ui/GlobalBottomSheet';
 
 const AppNavigator = () => {
   const { isAuthenticated, onboardingCompleted } = useAuth();
+  console.log("isAuthenticated", isAuthenticated, "onboardingCompleted", onboardingCompleted)
   return (
     <>
       <NavigationContainer

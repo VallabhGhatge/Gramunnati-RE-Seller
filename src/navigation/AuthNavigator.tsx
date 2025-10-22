@@ -20,6 +20,7 @@ const AuthNavigator = () => {
 
   useEffect(() => {
     const lang = storage.getString(LANGUAGE_KEY);
+    console.log("LANG", lang)
     if (!lang) {
       setInitialRoute('LanguageScreen');
     } else if (isAuthenticated) { 

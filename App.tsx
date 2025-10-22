@@ -2,6 +2,7 @@ import React, { useEffect } from 'react';
 import {enableScreens} from 'react-native-screens';
 import {SafeAreaProvider} from 'react-native-safe-area-context';
 import {AuthProvider} from './src/context/AuthContext';
+import {LanguageProvider} from './src/context/LanguageContext';
 import AppNavigator from './src/navigation/AppNavigator';
 import {GluestackUIProvider} from './src/components/ui/gluestack-ui-provider';
 import {Provider} from 'react-redux';
@@ -20,6 +21,7 @@ const App = () => {
     <Provider store={store}>
       <PersistGate loading={null} persistor={persistor}>
         <AuthProvider>
+          <LanguageProvider>
             <GestureHandlerRootView>
               <GluestackUIProvider>
                 <SafeAreaProvider>
@@ -38,6 +40,7 @@ const App = () => {
                 </SafeAreaProvider>
               </GluestackUIProvider>
             </GestureHandlerRootView>
+          </LanguageProvider>
         </AuthProvider>
       </PersistGate>
     </Provider>

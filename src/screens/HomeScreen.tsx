@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { View, ScrollView, SafeAreaView, ActivityIndicator, Text } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import colors from '../theme/colors';
 import { mockHomeData } from '../data/homeData';
 import {
@@ -11,18 +12,21 @@ import GradientBackground from '../components/home/GradientBackground';
 import PeriodFilterModal from '../components/home/PeriodFilterModal';
 import { useGetRevenueGraphQuery, RevenueFilter, useGetProductsCountQuery, useGetOrdersCountQuery } from '../redux/apis/seller.api';
 
-const filterLabelMap: Record<RevenueFilter, string> = {
-  TODAY: 'Today',
-  YESTERDAY: 'Yesterday',
-  CURRENT_WEEK: 'This Week',
-  LAST_WEEK: 'Last Week',
-  CURRENT_MONTH: 'This Month',
-  LAST_MONTH: 'Last Month',
-  CURRENT_YEAR: 'This Year',
-  LAST_YEAR: 'Last Year',
-};
+const getFilterLabelMap = (t: any): Record<RevenueFilter, string> => ({
+  TODAY: t('home.today'),
+  YESTERDAY: t('home.yesterday'),
+  CURRENT_WEEK: t('home.thisWeek'),
+  LAST_WEEK: t('home.lastWeek'),
+  CURRENT_MONTH: t('home.thisMonth'),
+  LAST_MONTH: t('home.lastMonth'),
+  CURRENT_YEAR: t('home.thisYear'),
+  LAST_YEAR: t('home.lastYear'),
+});
 
 const HomeScreen = () => {
+  const { t } = useTranslation();
+  const filterLabelMap = getFilterLabelMap(t);
+  
   const [selectedFilter, setSelectedFilter] = useState<RevenueFilter>('CURRENT_MONTH');
   const [activeFilter, setActiveFilter] = useState<RevenueFilter>('CURRENT_MONTH');
   const [inactiveFilter, setInactiveFilter] = useState<RevenueFilter>('CURRENT_MONTH');

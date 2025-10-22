@@ -83,7 +83,7 @@ export const complaintApi = createApi({
         });
         
         return {
-          url: '/seller/complaints',
+          url: '/complaints',
           method: 'PATCH',
           body: formData,
           headers: {

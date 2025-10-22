@@ -4,7 +4,7 @@ import { triggerLogout } from '../../context/AuthContext';
 
 // Create the base query for auth endpoints
 const authBaseQuery = fetchBaseQuery({
-  baseUrl: 'http://ec2-43-204-130-196.ap-south-1.compute.amazonaws.com:3000',
+  baseUrl: 'http://13.233.246.102:3000', // Using IP instead of domain for emulator compatibility
   prepareHeaders: (headers) => {
     const token = storage.getString('accessToken');
     if (token) {
@@ -16,7 +16,7 @@ const authBaseQuery = fetchBaseQuery({
 
 // Create the base query for seller endpoints
 const sellerBaseQuery = fetchBaseQuery({
-  baseUrl: 'http://ec2-43-204-130-196.ap-south-1.compute.amazonaws.com:3000/seller',
+  baseUrl: 'http://13.233.246.102:3000/seller', // Using IP instead of domain for emulator compatibility
   prepareHeaders: (headers) => {
     const token = storage.getString('accessToken');
     if (token) {
@@ -38,7 +38,35 @@ export const baseQueryWithLogout: BaseQueryFn<
   
   const baseQuery = isAuthEndpoint ? authBaseQuery : sellerBaseQuery;
   
+  // Log the full URL and request details
+  const baseUrl = isAuthEndpoint 
+    ? 'http://13.233.246.102:3000'
+    : 'http://13.233.246.102:3000/seller';
+  
+  const fullUrl = `${baseUrl}${url}`;
+  const method = typeof args === 'string' ? 'GET' : args.method || 'GET';
+  
+  console.log('🌐 API Request:', {
+    method,
+    url: fullUrl,
+    endpoint: url,
+    isAuthEndpoint,
+    timestamp: new Date().toISOString()
+  });
+  
+  // Log request body if present
+  if (typeof args !== 'string' && args.body) {
+    console.log('📤 Request Body:', JSON.stringify(args.body, null, 2));
+  }
+  
   const result = await baseQuery(args, api, extraOptions);
+  
+  // Log response
+  if (result.data) {
+    console.log('📥 Response Success:', JSON.stringify(result.data, null, 2));
+  } else if (result.error) {
+    console.log('❌ Response Error:', JSON.stringify(result.error, null, 2));
+  }
 
   // If we get a 401 Unauthorized error, logout the user
   if (result.error && result.error.status === 401) {

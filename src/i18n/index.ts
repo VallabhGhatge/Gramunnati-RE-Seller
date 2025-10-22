@@ -32,4 +32,8 @@ export const changeLanguage = (language: string) => {
   storage.set(LANGUAGE_KEY, language);
 };
 
+export const getCurrentLanguage = () => {
+  return i18n.language || storage.getString(LANGUAGE_KEY) || 'en';
+};
+
 export default i18n; 

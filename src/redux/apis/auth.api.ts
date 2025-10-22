@@ -52,6 +52,7 @@ interface GetMeResponse extends BaseResponse {
         lastName: string;
         email: string;
         phone: string;
+        language: string;
       };
       shopDetails: {
         sellerType: string;
@@ -76,6 +77,14 @@ interface GetMeResponse extends BaseResponse {
         accountNo: string;
         ifsc: string;
         bankName: string;
+        cancelledCheque: {
+          id: number;
+          type: string;
+          name: string | null;
+          url: string;
+          uploadedBy: number;
+          createdAt: string;
+        };
       };
       shopTimings: Array<{
         day: string;
@@ -117,7 +126,6 @@ export const authApi = createApi({
             phone,
           },
         };
-        console.log('🔵 Send OTP Request:', JSON.stringify(request, null, 2));
         return {
           url: '/auth/send-otp',
           method: 'POST',
@@ -127,9 +135,9 @@ export const authApi = createApi({
       async onQueryStarted(phone, { queryFulfilled }) {
         try {
           const { data } = await queryFulfilled;
-          console.log('✅ Send OTP Response:', JSON.stringify(data, null, 2));
+          console.log('✅ Send OTP Success - OTP sent to:', phone);
         } catch (error) {
-          console.error('❌ Send OTP Error:', error);
+          console.error('❌ Send OTP Failed for:', phone);
         }
       },
     }),
@@ -149,7 +157,7 @@ export const authApi = createApi({
               deviceId,
             },
           };
-          console.log('🔵 Verify OTP Request:', JSON.stringify(request, null, 2));
+          // Request logging is handled by baseQuery
           
           const result = await baseQuery({
             url: '/auth/verify-otp',
@@ -169,43 +177,35 @@ export const authApi = createApi({
       async onQueryStarted(_, { queryFulfilled }) {
         try {
           const { data } = await queryFulfilled;
-          console.log('✅ Verify OTP Response:', JSON.stringify(data, null, 2));
           if (data.r.data.access_token) {
             storage.set('accessToken', data.r.data.access_token);
             console.log('🔐 Access token stored successfully');
           }
         } catch (error) {
-          console.error('❌ Verify OTP Error:', error);
+          console.error('❌ Verify OTP Failed');
         }
       },
     }),
     getMe: builder.query<GetMeResponse, void>({
       query: () => {
-        const token = storage.getString('accessToken');
-        console.log('🔵 Get Me Request - Token:', token);
         return {
           url: '/me',
           method: 'GET',
-          headers: {
-            'Authorization': `Bearer ${token}`,
-            'accept': '*/*',
-          },
         };
       },
       async onQueryStarted(_, { queryFulfilled }) {
         try {
           const { data } = await queryFulfilled;
-          console.log('✅ Get Me Response:', JSON.stringify(data, null, 2));
+          console.log('✅ Get Me Success - User data retrieved');
         } catch (error) {
-          console.error('❌ Get Me Error:', error);
+          console.error('❌ Get Me Failed');
         }
       },
     }),
 
-    updateBasicDetails: builder.mutation<BaseResponse, { firstName: string; lastName: string; email: string; sellerType?: string }>({
+    updateBasicDetails: builder.mutation<BaseResponse, { firstName: string; lastName: string; email: string; sellerType?: string; language?: string }>({
       query: (data) => {
         const request = createCommonPayload(data);
-        console.log('🔵 Update Basic Details Request:', JSON.stringify(request, null, 2));
         return {
           url: '/profile',
           method: 'POST',
@@ -215,13 +215,40 @@ export const authApi = createApi({
       async onQueryStarted(_, { queryFulfilled }) {
         try {
           const { data } = await queryFulfilled;
-          console.log('✅ Update Basic Details Response:', JSON.stringify(data, null, 2));
+          console.log('✅ Update Basic Details Success');
         } catch (error) {
-          console.error('❌ Update Basic Details Error:', error);
+          console.error('❌ Update Basic Details Failed');
         }
       },
     }),
   }),
 });
+
+// Test endpoint to check connectivity
+export const testConnectivity = async () => {
+  try {
+    console.log('🔍 Testing connectivity to server...');
+    const response = await fetch('http://13.233.246.102:3000/auth/send-otp', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'accept': '*/*'
+      },
+      body: JSON.stringify({
+        md: {
+          trackingId: "test-connectivity"
+        },
+        r: {
+          phone: "+919075879192"
+        }
+      })
+    });
+    console.log('✅ Direct fetch test - Status:', response.status);
+    return response;
+  } catch (error) {
+    console.log('❌ Direct fetch test failed:', error);
+    return null;
+  }
+};
 
 export const { useSendOtpMutation, useVerifyOtpMutation, useGetMeQuery, useUpdateBasicDetailsMutation } = authApi; 
