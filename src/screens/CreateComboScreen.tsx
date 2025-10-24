@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { View, StyleSheet, TouchableOpacity, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
+import { useTranslation } from 'react-i18next';
 import Typography from '../components/ui/Typography';
 import BackIcon from '../assets/icons/BackIcon';
 import theme from '../theme';
@@ -39,6 +40,7 @@ export interface ComboFormData {
 }
 
 const CreateComboScreen = () => {
+  const { t } = useTranslation();
   const navigation = useNavigation();
   const [createCombo, { isLoading }] = useCreateComboMutation();
   const [currentStep, setCurrentStep] = useState(1);
@@ -74,19 +76,19 @@ const CreateComboScreen = () => {
   const handleFinish = async () => {
     try {
       if (!formData.comboName.trim()) {
-        Alert.alert('Error', 'Please enter a combo name');
+        Alert.alert(t('profile.error'), t('profile.pleaseEnterComboName'));
         return;
       }
       if (!formData.description.trim()) {
-        Alert.alert('Error', 'Please enter a combo description');
+        Alert.alert(t('profile.error'), t('profile.pleaseEnterComboDescription'));
         return;
       }
       if (formData.selectedProducts.length === 0) {
-        Alert.alert('Error', 'Please select at least one product');
+        Alert.alert(t('profile.error'), t('profile.pleaseSelectAtLeastOneProduct'));
         return;
       }
       if (formData.comboPercent <= 0) {
-        Alert.alert('Error', 'Please enter a valid discount percentage');
+        Alert.alert(t('profile.error'), t('profile.pleaseEnterValidDiscountPercentage'));
         return;
       }
 
@@ -125,8 +127,8 @@ const CreateComboScreen = () => {
       await createCombo(comboData).unwrap();
 
       Alert.alert(
-        'Success',
-        'Combo created successfully!',
+        t('profile.success'),
+        t('profile.comboCreatedSuccessfully'),
         [
           {
             text: 'Done',
@@ -136,7 +138,7 @@ const CreateComboScreen = () => {
       );
     } catch (error: any) {
       console.error('Error creating combo:', error);
-      Alert.alert('Error', 'Failed to create combo. Please try again.');
+      Alert.alert(t('profile.error'), t('profile.failedToCreateCombo'));
     }
   };
 
@@ -190,15 +192,15 @@ const CreateComboScreen = () => {
   const getStepTitle = () => {
     switch (currentStep) {
       case 1:
-        return 'New Combo';
+        return t('profile.newCombo');
       case 2:
-        return 'Add Products';
+        return t('profile.addProducts');
       case 3:
-        return 'Pricing & Offer';
+        return t('profile.pricingOffer');
       case 4:
-        return 'Combo Validity';
+        return t('profile.comboValidity');
       default:
-        return 'Create new combo';
+        return t('profile.createNewComboTitle');
     }
   };
 
@@ -217,7 +219,7 @@ const CreateComboScreen = () => {
        
         <View style={styles.stepIndicator}>
           <Typography variant="textSm" style={styles.stepText}>
-            Step {currentStep.toString().padStart(2, '0')}/04
+            {t('profile.step')} {currentStep.toString().padStart(2, '0')}/04
           </Typography>
         </View>
       </View>

@@ -49,7 +49,7 @@ const OtpScreen = () => {
         setTimer(20);
       } catch (err) {
         console.error('Error resending OTP:', err);
-        setError('Failed to resend OTP. Please try again.');
+        setError(t('otp.failedToResend'));
       }
     }
   };
@@ -74,7 +74,7 @@ const OtpScreen = () => {
         if (err && err.data && err.data.s && err.data.s.s === false) {
           setError(err.data.s.m);
         } else {
-          setError('An unexpected error occurred.');
+          setError(t('otp.errorOccurred'));
         }
         console.error('Error verifying OTP:', err);
       }

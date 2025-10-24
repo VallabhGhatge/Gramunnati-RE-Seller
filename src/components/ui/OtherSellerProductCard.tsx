@@ -46,7 +46,7 @@ const OtherSellerProductCard: React.FC<OtherSellerProductCardProps> = ({
         </Typography>
         
         <Typography variant="textXs" style={styles.sellerInfo}>
-          Listed by {sellerName}
+          {t('products.listedBy')} {sellerName}
         </Typography>
         
         <Typography variant="textSm" style={styles.priceRange}>
@@ -54,7 +54,7 @@ const OtherSellerProductCard: React.FC<OtherSellerProductCardProps> = ({
         </Typography>
         
         <Typography variant="textSm" style={styles.variantsInfo}>
-          {totalVariants} variant{totalVariants !== 1 ? 's' : ''}
+          {totalVariants} {totalVariants !== 1 ? t('products.variants') : t('products.variant')}
         </Typography>
 
         {/* <TouchableOpacity style={styles.copyButton} onPress={onCopyListing}>
@@ -62,7 +62,7 @@ const OtherSellerProductCard: React.FC<OtherSellerProductCardProps> = ({
             Copy Listing
           </Typography>
         </TouchableOpacity> */}
-        <Button variant='secondary' onPress={onCopyListing} title='Copy Listing' />
+        <Button variant='secondary' onPress={onCopyListing} title={t('products.copyListing')} />
       </View>
     </View>
   );

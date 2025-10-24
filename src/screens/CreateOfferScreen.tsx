@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { View, StyleSheet, TouchableOpacity, ScrollView, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
+import { useTranslation } from 'react-i18next';
 import Typography from '../components/ui/Typography';
 import Input from '../components/ui/Input';
 import Button from '../components/ui/Button';
@@ -12,6 +13,7 @@ import theme from '../theme';
 import { Calendar1Icon, Clock1Icon } from 'lucide-nativewind';
 
 const CreateOfferScreen = () => {
+  const { t } = useTranslation();
   const navigation = useNavigation();
   const [createOffer, { isLoading }] = useCreateOfferMutation();
 
@@ -49,7 +51,7 @@ const CreateOfferScreen = () => {
       const discount = parseFloat(discountValue);
       if (!isNaN(original) && !isNaN(discount) && discount >= 0 && discount <= 100) {
         const calculatedPrice = original - (original * discount / 100);
-        setOfferPrice(calculatedPrice.toFixed(2));
+        setOfferPrice(Math.round(calculatedPrice).toString());
       }
     }
   }, [originalPrice, discountValue]);
@@ -101,12 +103,12 @@ const CreateOfferScreen = () => {
   const handleSubmit = async () => {
     try {
       if (!selectedVariant || !originalPrice || !discountValue || !offerPrice || !startDate || !startTime || !endDate || !endTime) {
-        Alert.alert('Error', 'Please fill in all required fields');
+        Alert.alert(t('profile.error'), t('profile.pleaseFillInAllRequiredFields'));
         return;
       }
 
       if (parseFloat(discountValue) < 0 || parseFloat(discountValue) > 100) {
-        Alert.alert('Error', 'Discount must be between 0 and 100%');
+        Alert.alert(t('profile.error'), t('profile.discountMustBeBetweenZeroAndHundred'));
         return;
       }
 
@@ -114,7 +116,7 @@ const CreateOfferScreen = () => {
       const endDateTime = formatDateTimeForAPI(endDate, endTime);
 
       if (new Date(startDateTime) >= new Date(endDateTime)) {
-        Alert.alert('Error', 'End date and time must be after start date and time');
+        Alert.alert(t('profile.error'), t('profile.endDateMustBeAfterStartDate'));
         return;
       }
 
@@ -134,8 +136,8 @@ const CreateOfferScreen = () => {
       }).unwrap();
 
       Alert.alert(
-        'Success',
-        'Offer created successfully!',
+        t('profile.success'),
+        t('profile.offerCreatedSuccessfully'),
         [
           {
             text: 'Done',
@@ -145,7 +147,7 @@ const CreateOfferScreen = () => {
       );
     } catch (error: any) {
       console.error('Error creating offer:', error);
-      Alert.alert('Error', 'Failed to create offer. Please try again.');
+      Alert.alert(t('profile.error'), t('profile.failedToCreateOffer'));
     }
   };
 
@@ -157,8 +159,8 @@ const CreateOfferScreen = () => {
         <TouchableOpacity onPress={handleBack} style={styles.backButton}>
           <BackIcon color={theme.colors.gray[800]} size={24} />
         </TouchableOpacity>
-        <Typography variant="displayXs" style={styles.headerTitle}>
-          Create New Offer
+        <Typography variant='displayXs' style={styles.headerTitle}>
+          {t('profile.createNewOfferTitle')}
         </Typography>
         <View style={styles.headerSpacer} />
       </View>
@@ -167,13 +169,13 @@ const CreateOfferScreen = () => {
         {/* Product Selection */}
         <View style={styles.inputContainer}>
           <Typography variant="textSm" style={styles.label}>
-            Product
+            {t('profile.product')}
           </Typography>
           <Input
             type="select"
             value={selectedVariantId}
             onSelect={handleVariantSelect}
-            placeholder="Select product"
+            placeholder={t('profile.selectProduct')}
             options={React.useMemo(() => {
               if (!productsData?.r?.data?.data) return [];
               
@@ -197,11 +199,11 @@ const CreateOfferScreen = () => {
         {/* Original Price */}
         <View style={styles.inputContainer}>
           <Typography variant="textSm" style={styles.label}>
-            Original price
+            {t('profile.originalPrice')}
           </Typography>
           <View style={[styles.input, styles.disabledInput]}>
             <Typography variant="textMd" style={styles.disabledInputText}>
-              {originalPrice || 'Original price of product'}
+              {originalPrice || t('profile.originalPriceOfProduct')}
             </Typography>
           </View>
         </View>
@@ -209,12 +211,12 @@ const CreateOfferScreen = () => {
         {/* Discount */}
         <View style={styles.inputContainer}>
           <Typography variant="textSm" style={styles.label}>
-            Discount
+            {t('profile.discount')}
           </Typography>
           <Input
             value={discountValue}
             onChangeText={setDiscountValue}
-            placeholder="Enter discount in %"
+            placeholder={t('profile.enterDiscountInPercent')}
             keyboardType="numeric"
             style={styles.input}
           />
@@ -223,12 +225,12 @@ const CreateOfferScreen = () => {
         {/* Offer Price */}
         <View style={styles.inputContainer}>
           <Typography variant="textSm" style={styles.label}>
-            Offer price
+            {t('profile.offerPrice')}
           </Typography>
           <Input
             value={offerPrice}
             onChangeText={setOfferPrice}
-            placeholder="Offer price of product"
+            placeholder={t('profile.offerPriceOfProduct')}
             keyboardType="numeric"
             style={styles.input}
           />
@@ -239,14 +241,14 @@ const CreateOfferScreen = () => {
           {/* Start Date */}
           <View style={styles.dateTimeContainer}>
             <Typography variant="textSm" style={styles.label}>
-              Start date
+              {t('profile.startDate')}
             </Typography>
             <TouchableOpacity
               style={styles.dateTimeButton}
               onPress={() => setShowStartDatePicker(true)}
             >
               <Typography variant="textMd" style={styles.dateTimeText}>
-                {startDate ? formatDate(startDate) : 'Start date'}
+                {startDate ? formatDate(startDate) : t('profile.startDate')}
               </Typography>
               <Calendar1Icon size={16} color={theme.colors.gray[500]} />
             </TouchableOpacity>
@@ -255,14 +257,14 @@ const CreateOfferScreen = () => {
           {/* Start Time */}
           <View style={styles.dateTimeContainer}>
             <Typography variant="textSm" style={styles.label}>
-              Start time
+              {t('profile.startTime')}
             </Typography>
             <TouchableOpacity
               style={styles.dateTimeButton}
               onPress={() => setShowStartTimePicker(true)}
             >
               <Typography variant="textMd" style={styles.dateTimeText}>
-                {startTime ? formatTime(startTime) : 'Start time'}
+                {startTime ? formatTime(startTime) : t('profile.startTime')}
               </Typography>
               <Clock1Icon size={16} color={theme.colors.gray[500]} />
             </TouchableOpacity>
@@ -274,14 +276,14 @@ const CreateOfferScreen = () => {
           {/* End Date */}
           <View style={styles.dateTimeContainer}>
             <Typography variant="textSm" style={styles.label}>
-              End date
+              {t('profile.endDate')}
             </Typography>
             <TouchableOpacity
               style={styles.dateTimeButton}
               onPress={() => setShowEndDatePicker(true)}
             >
               <Typography variant="textMd" style={styles.dateTimeText}>
-                {endDate ? formatDate(endDate) : 'End date'}
+                {endDate ? formatDate(endDate) : t('profile.endDate')}
               </Typography>
               <Calendar1Icon size={16} color={theme.colors.gray[500]} />
             </TouchableOpacity>
@@ -290,14 +292,14 @@ const CreateOfferScreen = () => {
           {/* End Time */}
           <View style={styles.dateTimeContainer}>
             <Typography variant="textSm" style={styles.label}>
-              End time
+              {t('profile.endTime')}
             </Typography>
             <TouchableOpacity
               style={styles.dateTimeButton}
               onPress={() => setShowEndTimePicker(true)}
             >
               <Typography variant="textMd" style={styles.dateTimeText}>
-                {endTime ? formatTime(endTime) : 'End time'}
+                {endTime ? formatTime(endTime) : t('profile.endTime')}
               </Typography>
               <Clock1Icon size={16} color={theme.colors.gray[500]} />
             </TouchableOpacity>
@@ -307,12 +309,12 @@ const CreateOfferScreen = () => {
         {/* Max Usage Limit */}
         <View style={styles.inputContainer}>
           <Typography variant="textSm" style={styles.label}>
-            Max usage limit (optional)
+            {t('profile.maxUsageLimit')}
           </Typography>
           <Input
             value={maxUsageLimit}
             onChangeText={setMaxUsageLimit}
-            placeholder="For ex. 50 redemptions"
+            placeholder={t('profile.forExRedemptions')}
             keyboardType="numeric"
             style={styles.input}
           />
@@ -322,7 +324,7 @@ const CreateOfferScreen = () => {
         <View style={styles.toggleContainer}>
           <View style={styles.toggleRow}>
             <Typography variant="textMd" style={styles.toggleLabel}>
-              Enable / Disable offer immediately
+              {t('profile.enableDisableOfferImmediately')}
             </Typography>
             <TouchableOpacity
               style={[styles.toggle, isEnabled && styles.toggleActive]}
@@ -337,7 +339,7 @@ const CreateOfferScreen = () => {
         <View style={styles.buttonContainer}>
           <Button
             onPress={handleSubmit}
-            title={isLoading ? 'Creating...' : 'Create New Offer'}
+            title={isLoading ? t('profile.creating') : t('profile.createNewOfferButton')}
             loading={isLoading}
             disabled={isLoading || !selectedVariant || !originalPrice || !discountValue || !offerPrice || !startDate || !startTime || !endDate || !endTime}
           />

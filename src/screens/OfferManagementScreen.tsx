@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { View, StyleSheet, TouchableOpacity, FlatList, RefreshControl, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
+import { useTranslation } from 'react-i18next';
 import Typography from '../components/ui/Typography';
 import Input from '../components/ui/Input';
 import Button from '../components/ui/Button';
@@ -15,6 +16,7 @@ import ProductCard from '../components/ui/ProductCard';
 type OfferStatus = 'all' | 'active' | 'inactive';
 
 const OfferManagementScreen = () => {
+  const { t } = useTranslation();
   const navigation = useNavigation();
   const [searchText, setSearchText] = useState('');
   const [debouncedSearchText, setDebouncedSearchText] = useState('');
@@ -72,15 +74,15 @@ const OfferManagementScreen = () => {
     const actionText = newStatus ? 'Activate' : 'Deactivate';
     
     Alert.alert(
-      `${actionText} Offer`,
-      `Are you sure you want to ${actionText.toLowerCase()} this offer?`,
+      newStatus ? t('profile.activateOffer') : t('profile.deactivateOffer'),
+      newStatus ? t('profile.areYouSureYouWantToActivate') : t('profile.areYouSureYouWantToDeactivate'),
       [
         {
-          text: 'Cancel',
+          text: t('profile.cancel'),
           style: 'cancel',
         },
         {
-          text: actionText,
+          text: newStatus ? t('profile.activate') : t('profile.deactivate'),
           onPress: async () => {
             try {
               await toggleOfferStatus({
@@ -88,13 +90,13 @@ const OfferManagementScreen = () => {
                 isEnabled: newStatus,
               }).unwrap();
               
-              Alert.alert('Success', `Offer ${actionText.toLowerCase()}d successfully`);
+              Alert.alert(t('profile.success'), newStatus ? t('profile.offerActivatedSuccessfully') : t('profile.offerDeactivatedSuccessfully'));
               refetch();
             } catch (error: any) {
               console.error('❌ Toggle offer status error:', error);
               Alert.alert(
-                'Error',
-                error?.data?.message || error?.message || `Failed to ${actionText.toLowerCase()} offer. Please try again.`
+                t('profile.error'),
+                error?.data?.message || error?.message || (newStatus ? t('profile.failedToActivateOffer') : t('profile.failedToDeactivateOffer'))
               );
             }
           },
@@ -194,9 +196,9 @@ const OfferManagementScreen = () => {
     <View style={styles.chipsContainer}>
       <FlatList
         data={[
-          { key: 'all' as OfferStatus, label: 'All' },
-          { key: 'active' as OfferStatus, label: 'Active' },
-          { key: 'inactive' as OfferStatus, label: 'Inactive' },
+          { key: 'all' as OfferStatus, label: t('profile.all') },
+          { key: 'active' as OfferStatus, label: t('profile.active') },
+          { key: 'inactive' as OfferStatus, label: t('profile.inactive') },
         ]}
         horizontal
         showsHorizontalScrollIndicator={false}
@@ -233,8 +235,8 @@ const OfferManagementScreen = () => {
         <TouchableOpacity onPress={handleBack} style={styles.backButton}>
           <BackIcon color={theme.colors.gray[800]} size={24} />
         </TouchableOpacity>
-        <Typography variant="displayXs" style={styles.headerTitle}>
-          Offer Management
+        <Typography variant='displayXs' style={styles.headerTitle}>
+          {t('profile.offerManagementTitle')}
         </Typography>
         <View style={styles.headerSpacer} />
       </View>
@@ -244,7 +246,7 @@ const OfferManagementScreen = () => {
         <Input
           value={searchText}
           onChangeText={setSearchText}
-          placeholder="Search by product name.."
+          placeholder={t('profile.searchByProductName')}
           style={styles.searchInput}
           startIcon={<SearchIcon size={20} />}
         />
@@ -273,10 +275,10 @@ const OfferManagementScreen = () => {
           !isLoading ? (
             <View style={styles.emptyContainer}>
               <Typography variant="textLg" style={styles.emptyText}>
-                No offers found
+                {t('profile.noOffersFound')}
               </Typography>
               <Typography variant="textMd" style={styles.emptySubtext}>
-                {searchText ? 'Try adjusting your search' : 'Create your first offer to get started'}
+                {searchText ? t('profile.tryAdjustingYourSearch') : t('profile.createYourFirstOffer')}
               </Typography>
             </View>
           ) : null
@@ -285,7 +287,7 @@ const OfferManagementScreen = () => {
 
       {/* Floating Action Button */}
       <Button
-        title="Create New Offer"
+        title={t('profile.createNewOffer')}
         onPress={handleCreateOffer}
         style={styles.floatingButton}
         startIcon={<AddIcon size={20} />}

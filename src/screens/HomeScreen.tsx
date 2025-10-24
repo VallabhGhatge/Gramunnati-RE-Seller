@@ -109,10 +109,10 @@ const HomeScreen = () => {
                 padding: 20,
               }}>
                 <Text style={{ color: 'white', textAlign: 'center', marginBottom: 8 }}>
-                  Failed to load revenue data
+                  {t('home.failedToLoadRevenue')}
                 </Text>
                 <Text style={{ color: 'white', fontSize: 12, opacity: 0.8 }}>
-                  {error && 'status' in error ? `Error: ${error.status}` : 'Network error'}
+                  {error && 'status' in error ? `Error: ${error.status}` : t('home.networkError')}
                 </Text>
               </View>
             ) : (
@@ -130,27 +130,27 @@ const HomeScreen = () => {
           data={[
             {
               id: 'active-products',
-              title: 'Total Active Products',
+              title: t('home.totalActiveProducts'),
               value: loadingActive ? '—' : (activeProductsData?.r?.data?.totalProducts ?? 0).toLocaleString('en-IN'),
-              actionText: 'View All Products',
+              actionText: t('home.viewAllProducts'),
               filterText: filterLabelMap[activeFilter],
               icon: '✓',
               color: '#22C55E',
             },
             {
               id: 'inactive-products',
-              title: 'Total Inactive Products',
+              title: t('home.totalInactiveProducts'),
               value: loadingInactive ? '—' : (inactiveProductsData?.r?.data?.totalProducts ?? 0).toLocaleString('en-IN'),
-              actionText: 'Manage Products',
+              actionText: t('home.manageProducts'),
               filterText: filterLabelMap[inactiveFilter],
               icon: '✕',
               color: '#EF4444',
             },
             {
               id: 'total-orders',
-              title: 'Total Orders',
+              title: t('home.totalOrders'),
               value: loadingOrders ? '—' : (ordersData?.r?.data?.totalOrders ?? 0).toLocaleString('en-IN'),
-              actionText: 'View Order History',
+              actionText: t('home.viewOrderHistory'),
               filterText: filterLabelMap[ordersFilter],
               icon: '📦',
               color: '#3B82F6',

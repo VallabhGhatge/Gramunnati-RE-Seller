@@ -1,5 +1,6 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import colors from '../../theme/colors';
 import DownArrow from '../../assets/icons/DownArrow';
 import DashLogo from '../../assets/icons/DashLogo';
@@ -17,6 +18,7 @@ const RevenueHeader: React.FC<RevenueHeaderProps> = ({
   period,
   onPeriodPress,
 }) => {
+  const { t } = useTranslation();
   return (
     <View style={{ paddingHorizontal: 20, paddingTop: 20 }}>
       
@@ -28,25 +30,34 @@ const RevenueHeader: React.FC<RevenueHeaderProps> = ({
       <View style={{display:'flex', flexDirection:'row', justifyContent:'space-between', alignItems:'center'}}>
        {/* Total Revenue */}
         <View style={{ }}>
-          <Typography variant="textSm" style={styles.title}>{`Total Revenue`}</Typography>
+          <Typography variant="textSm" style={styles.title}>{t('home.totalRevenue')}</Typography>
           <Typography variant="displayMd" style={styles.revenue}>{`₹ ${totalRevenue.toLocaleString()}`}</Typography>
         </View>
 
         {/* Period Selector */}
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+        <View style={{ flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center', flex: 1, marginLeft: 16 }}>
           <TouchableOpacity
             onPress={onPeriodPress}
             style={{
               flexDirection: 'row',
               alignItems: 'center',
               backgroundColor: theme.colors.primary[600],
-              paddingHorizontal: 16,
-              paddingVertical: 4,
+              paddingHorizontal: 12,
+              paddingVertical: 6,
               borderRadius: 20,
+              minWidth: 80,
+              maxWidth: 120,
             }}
           >
-            <Typography variant="textSm" style={[styles.title, {fontWeight:400}]}>{`${period}`}</Typography>
-            <DownArrow width={20} height={20} color={'white'} />
+            <Typography 
+              variant="textXs" 
+              style={[styles.title, {fontWeight:400, flex: 1}]}
+              numberOfLines={1}
+              ellipsizeMode="tail"
+            >
+              {period}
+            </Typography>
+            <DownArrow width={16} height={16} color={'white'} style={{ marginLeft: 4 }} />
           </TouchableOpacity>
         </View>
       </View>

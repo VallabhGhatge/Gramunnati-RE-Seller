@@ -49,12 +49,12 @@ const Productscreen = () => {
 
   // Product status chips data
   const statusChips = [
-    { key: ProductStatusEnum.ALL, label: 'All' },
-    { key: ProductStatusEnum.ONHOLD, label: 'On Hold' },
-    { key: ProductStatusEnum.DRAFT, label: 'Draft' },
-    { key: ProductStatusEnum.ACTIVE, label: 'Active' },
-    { key: ProductStatusEnum.INACTIVE, label: 'Inactive' },
-    { key: ProductStatusEnum.REJECTED, label: 'Rejected' },
+    { key: ProductStatusEnum.ALL, label: t('products.all') },
+    { key: ProductStatusEnum.ONHOLD, label: t('products.onHold') },
+    { key: ProductStatusEnum.DRAFT, label: t('products.draft') },
+    { key: ProductStatusEnum.ACTIVE, label: t('products.active') },
+    { key: ProductStatusEnum.INACTIVE, label: t('products.inactive') },
+    { key: ProductStatusEnum.REJECTED, label: t('products.rejected') },
   ];
 
   // Fetch products with current status and page
@@ -130,15 +130,15 @@ const Productscreen = () => {
 
   const handleDeleteVariant = (variant: any) => {
     Alert.alert(
-      'Delete Variant',
-      `Are you sure you want to delete "${variant.variantName}"? This action cannot be undone.`,
+      t('products.deleteVariant'),
+      t('products.deleteVariantConfirm', { variantName: variant.variantName }),
       [
         {
-          text: 'Cancel',
+          text: t('products.cancel'),
           style: 'cancel',
         },
         {
-          text: 'Delete',
+          text: t('products.delete'),
           style: 'destructive',
           onPress: async () => {
             try {
@@ -149,15 +149,15 @@ const Productscreen = () => {
               }).unwrap();
               
               // Show success message
-              Alert.alert('Success', 'Variant deleted successfully');
+              Alert.alert(t('products.success'), t('products.variantDeletedSuccessfully'));
               
               // Refetch data to update the list
               refetch();
             } catch (error: any) {
               console.error('❌ Delete variant error:', error);
               Alert.alert(
-                'Error', 
-                error?.data?.message || error?.message || 'Failed to delete variant. Please try again.'
+                t('products.error'), 
+                error?.data?.message || error?.message || t('products.failedToDeleteVariant')
               );
             }
           },
@@ -168,14 +168,24 @@ const Productscreen = () => {
 
   const handleToggleVariantStatus = async (variant: any) => {
     const newIsActiveStatus = !variant.isActive;
-    const actionText = newIsActiveStatus ? 'Activate' : 'Deactivate';
+    const actionText = newIsActiveStatus ? t('products.activate') : t('products.deactivate');
+    const actionTitle = newIsActiveStatus ? t('products.activateVariant') : t('products.deactivateVariant');
+    const confirmMessage = newIsActiveStatus 
+      ? t('products.activateVariantConfirm', { variantName: variant.variantName })
+      : t('products.deactivateVariantConfirm', { variantName: variant.variantName });
+    const successMessage = newIsActiveStatus 
+      ? t('products.variantActivatedSuccessfully')
+      : t('products.variantDeactivatedSuccessfully');
+    const errorMessage = newIsActiveStatus 
+      ? t('products.failedToActivateVariant')
+      : t('products.failedToDeactivateVariant');
     
     Alert.alert(
-      `${actionText} Variant`,
-      `Are you sure you want to ${actionText.toLowerCase()} "${variant.variantName}"?`,
+      actionTitle,
+      confirmMessage,
       [
         {
-          text: 'Cancel',
+          text: t('products.cancel'),
           style: 'cancel',
         },
         {
@@ -210,15 +220,15 @@ const Productscreen = () => {
               }).unwrap();
               
               // Show success message
-              Alert.alert('Success', `Variant ${actionText.toLowerCase()}d successfully`);
+              Alert.alert(t('products.success'), successMessage);
               
               // Refetch data to update the list
               refetch();
             } catch (error: any) {
               console.error('❌ Toggle variant status error:', error);
               Alert.alert(
-                'Error',
-                error?.data?.message || error?.message || `Failed to ${actionText.toLowerCase()} variant. Please try again.`
+                t('products.error'),
+                error?.data?.message || error?.message || errorMessage
               );
             }
           },

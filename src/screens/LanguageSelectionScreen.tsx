@@ -8,6 +8,9 @@ import Button from '../components/ui/Button';
 import theme from '../theme';
 import BackIcon from '../assets/icons/BackIcon';
 import { NavigationService } from '../utils/NavigationService';
+import LanguageRadioButton from '../components/common/LanguageRadioButton';
+
+
 
 const LANGUAGES: { key: string; label: string; description: string }[] = [
   {
@@ -43,34 +46,34 @@ const LanguageSelectionScreen = () => {
     NavigationService.goBack();
   };
 
-  const LanguageRadioButton: React.FC<{
-    label: string;
-    description: string;
-    checked: boolean;
-    onPress: () => void;
-  }> = ({ label, description, checked, onPress }) => (
-    <TouchableOpacity
-      style={[styles.radioButton, checked && styles.radioButtonSelected]}
-      onPress={onPress}
-      activeOpacity={0.7}
-    >
-      <View style={styles.radioButtonContent}>
-        <View style={styles.radioButtonLeft}>
-          <View style={[styles.radioCircle, checked && styles.radioCircleSelected]}>
-            {checked && <View style={styles.radioInner} />}
-          </View>
-          <View style={styles.radioTextContainer}>
-            <Typography variant="textLg" style={styles.radioLabel}>
-              {label}
-            </Typography>
-            <Typography variant="textSm" style={styles.radioDescription}>
-              {description}
-            </Typography>
-          </View>
-        </View>
-      </View>
-    </TouchableOpacity>
-  );
+  // const LanguageRadioButton: React.FC<{
+  //   label: string;
+  //   description: string;
+  //   checked: boolean;
+  //   onPress: () => void;
+  // }> = ({ label, description, checked, onPress }) => (
+  //   <TouchableOpacity
+  //     style={[styles.radioButton, checked && styles.radioButtonSelected]}
+  //     onPress={onPress}
+  //     activeOpacity={0.7}
+  //   >
+  //     <View style={styles.radioButtonContent}>
+  //       <View style={styles.radioButtonLeft}>
+  //         <View style={[styles.radioCircle, checked && styles.radioCircleSelected]}>
+  //           {checked && <View style={styles.radioInner} />}
+  //         </View>
+  //         <View style={styles.radioTextContainer}>
+  //           <Typography variant="textLg" style={styles.radioLabel}>
+  //             {label}
+  //           </Typography>
+  //           <Typography variant="textSm" style={styles.radioDescription}>
+  //             {description}
+  //           </Typography>
+  //         </View>
+  //       </View>
+  //     </View>
+  //   </TouchableOpacity>
+  // );
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
@@ -131,7 +134,6 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-start',
     paddingHorizontal: 20,
     gap: 4,
-    paddingTop: 60,
     paddingBottom: 20,
     borderBottomWidth: 1,
     borderBottomColor: theme.colors.gray[100],

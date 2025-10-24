@@ -20,8 +20,9 @@ interface LanguageProviderProps {
 
 export const LanguageProvider: React.FC<LanguageProviderProps> = ({ children }) => {
   const { isAuthenticated } = useAuth();
-  const [currentLanguage, setCurrentLanguage] = useState<string>('en');
+  const [currentLanguage, setCurrentLanguage] = useState<string>('');
   const [isLoading, setIsLoading] = useState(false);
+  const [isInitialized, setIsInitialized] = useState(false);
   
   const { data: userData } = useGetMeQuery(undefined, {
     skip: !isAuthenticated,
@@ -32,17 +33,35 @@ export const LanguageProvider: React.FC<LanguageProviderProps> = ({ children }) 
   // Initialize language from storage or user data
   useEffect(() => {
     const initializeLanguage = () => {
+      console.log('🌐 LanguageContext: Initializing language...');
+      console.log('🌐 isAuthenticated:', isAuthenticated);
+      console.log('🌐 userData:', userData?.r?.data?.basicDetails?.language);
+      
       if (isAuthenticated && userData?.r?.data?.basicDetails?.language) {
         // If user is logged in and has language in profile, use that
         const userLanguage = userData.r.data.basicDetails.language;
+        console.log('🌐 Using user language from profile:', userLanguage);
         setCurrentLanguage(userLanguage);
         changeLanguage(userLanguage);
         storage.set(LANGUAGE_KEY, userLanguage);
+        setIsInitialized(true);
       } else {
-        // If not logged in or no language in profile, use stored language
-        const storedLanguage = storage.getString(LANGUAGE_KEY) || 'en';
-        setCurrentLanguage(storedLanguage);
-        changeLanguage(storedLanguage);
+        // If not logged in, check if language is already stored
+        const storedLanguage = storage.getString(LANGUAGE_KEY);
+        console.log('🌐 Stored language:', storedLanguage);
+        
+        if (storedLanguage) {
+          // Language is already selected, use it
+          console.log('🌐 Using stored language:', storedLanguage);
+          setCurrentLanguage(storedLanguage);
+          changeLanguage(storedLanguage);
+          setIsInitialized(true);
+        } else {
+          // No language selected yet, don't initialize with default
+          // This allows AuthNavigator to show LanguageScreen for first-time users
+          console.log('🌐 No language selected - first time user');
+          setIsInitialized(true);
+        }
       }
     };
 
@@ -81,7 +100,7 @@ export const LanguageProvider: React.FC<LanguageProviderProps> = ({ children }) 
   };
 
   const value: LanguageContextType = {
-    currentLanguage,
+    currentLanguage: currentLanguage || 'en', // Provide fallback for first-time users
     changeAppLanguage,
     isLoading,
   };

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { View, StyleSheet, TouchableOpacity, ScrollView, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
+import { useTranslation } from 'react-i18next';
 import { useGetMe } from '../hooks/useGetMe';
 import { useUpdateBasicDetailsMutation } from '../redux/apis/auth.api';
 import Typography from '../components/ui/Typography';
@@ -11,6 +12,7 @@ import BackIcon from '../assets/icons/BackIcon';
 import theme from '../theme';
 
 const BasicDetailsScreen = () => {
+  const { t } = useTranslation();
   const navigation = useNavigation();
   const { userData, refetch } = useGetMe();
   const [updateBasicDetails, { isLoading }] = useUpdateBasicDetailsMutation();
@@ -26,7 +28,7 @@ const BasicDetailsScreen = () => {
   const handleSave = async () => {
     try {
       if (!firstName.trim() || !lastName.trim() || !email.trim()) {
-        Alert.alert('Error', 'Please fill in all fields');
+        Alert.alert(t('profile.error'), t('profile.pleaseFillInAllFields'));
         return;
       }
 
@@ -40,12 +42,12 @@ const BasicDetailsScreen = () => {
       // Refetch user data to get updated information
       await refetch();
 
-      Alert.alert('Success', 'Basic details updated successfully', [
+      Alert.alert(t('profile.success'), t('profile.basicDetailsUpdatedSuccessfully'), [
         { text: 'OK', onPress: () => navigation.goBack() }
       ]);
     } catch (error) {
       console.error('Error updating basic details:', error);
-      Alert.alert('Error', 'Failed to update basic details. Please try again.');
+      Alert.alert(t('profile.error'), t('profile.failedToUpdateBasicDetails'));
     }
   };
 
@@ -57,7 +59,7 @@ const BasicDetailsScreen = () => {
           <BackIcon color={theme.colors.gray[800]} size={24} />
         </TouchableOpacity>
         <Typography variant="displayXs" style={styles.headerTitle}>
-          Basic Details
+          {t('profile.basicDetailsTitle')}
         </Typography>
         <View style={styles.headerSpacer} />
       </View>
@@ -66,12 +68,12 @@ const BasicDetailsScreen = () => {
         {/* First Name Field */}
         <View style={styles.inputContainer}>
           <Typography variant="textSm" style={styles.label}>
-            First name
+            {t('profile.firstName')}
           </Typography>
           <Input
             value={firstName}
             onChangeText={setFirstName}
-            placeholder="Enter first name"
+            placeholder={t('profile.enterFirstName')}
             style={styles.input}
           />
         </View>
@@ -79,12 +81,12 @@ const BasicDetailsScreen = () => {
         {/* Last Name Field */}
         <View style={styles.inputContainer}>
           <Typography variant="textSm" style={styles.label}>
-            Last name
+            {t('profile.lastName')}
           </Typography>
           <Input
             value={lastName}
             onChangeText={setLastName}
-            placeholder="Enter last name"
+            placeholder={t('profile.enterLastName')}
             style={styles.input}
           />
         </View>
@@ -92,12 +94,12 @@ const BasicDetailsScreen = () => {
         {/* Email Field */}
         <View style={styles.inputContainer}>
           <Typography variant="textSm" style={styles.label}>
-            Email
+            {t('profile.email')}
           </Typography>
           <Input
             value={email}
             onChangeText={setEmail}
-            placeholder="Enter email"
+            placeholder={t('profile.enterEmail')}
             keyboardType="email-address"
             autoCapitalize="none"
             style={styles.input}
@@ -108,7 +110,7 @@ const BasicDetailsScreen = () => {
         <View style={styles.buttonContainer}>
           <Button
             onPress={handleSave}
-            title={isLoading ? 'Saving...' : 'Save Changes'}
+            title={isLoading ? t('profile.saving') : t('profile.saveChanges')}
             loading={isLoading}
             disabled={isLoading || !firstName.trim() || !lastName.trim() || !email.trim()}
           />

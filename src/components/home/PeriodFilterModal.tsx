@@ -8,6 +8,7 @@ import {
   ScrollView,
   Dimensions,
 } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import colors from '../../theme/colors';
 import { RevenueFilter } from '../../redux/apis/seller.api';
 
@@ -20,19 +21,8 @@ interface PeriodFilterModalProps {
 
 interface FilterOption {
   value: RevenueFilter;
-  label: string;
+  labelKey: string;
 }
-
-const filterOptions: FilterOption[] = [
-  { value: 'TODAY', label: 'Today' },
-  { value: 'YESTERDAY', label: 'Yesterday' },
-  { value: 'CURRENT_WEEK', label: 'This Week' },
-  { value: 'LAST_WEEK', label: 'Last Week' },
-  { value: 'CURRENT_MONTH', label: 'This Month' },
-  { value: 'LAST_MONTH', label: 'Last Month' },
-  { value: 'CURRENT_YEAR', label: 'This Year' },
-  { value: 'LAST_YEAR', label: 'Last Year' },
-];
 
 const PeriodFilterModal: React.FC<PeriodFilterModalProps> = ({
   visible,
@@ -40,6 +30,19 @@ const PeriodFilterModal: React.FC<PeriodFilterModalProps> = ({
   selectedFilter,
   onSelectFilter,
 }) => {
+  const { t } = useTranslation();
+  
+  const filterOptions: FilterOption[] = [
+    { value: 'TODAY', labelKey: 'home.today' },
+    { value: 'YESTERDAY', labelKey: 'home.yesterday' },
+    { value: 'CURRENT_WEEK', labelKey: 'home.thisWeek' },
+    { value: 'LAST_WEEK', labelKey: 'home.lastWeek' },
+    { value: 'CURRENT_MONTH', labelKey: 'home.thisMonth' },
+    { value: 'LAST_MONTH', labelKey: 'home.lastMonth' },
+    { value: 'CURRENT_YEAR', labelKey: 'home.thisYear' },
+    { value: 'LAST_YEAR', labelKey: 'home.lastYear' },
+  ];
+
   const handleSelect = (filter: RevenueFilter) => {
     onSelectFilter(filter);
     onClose();
@@ -61,7 +64,7 @@ const PeriodFilterModal: React.FC<PeriodFilterModalProps> = ({
           <TouchableOpacity activeOpacity={1} onPress={(e) => e.stopPropagation()}>
             <View style={styles.modalContent}>
               <View style={styles.header}>
-                <Text style={styles.title}>Select Period</Text>
+                <Text style={styles.title}>{t('home.selectPeriod')}</Text>
                 <TouchableOpacity onPress={onClose} style={styles.closeButton}>
                   <Text style={styles.closeText}>✕</Text>
                 </TouchableOpacity>
@@ -86,7 +89,7 @@ const PeriodFilterModal: React.FC<PeriodFilterModalProps> = ({
                         selectedFilter === option.value && styles.selectedOptionText,
                       ]}
                     >
-                      {option.label}
+                      {t(option.labelKey)}
                     </Text>
                     {selectedFilter === option.value && (
                       <View style={styles.checkmark}>

@@ -1,5 +1,6 @@
 import React from 'react';
 import { StyleSheet, View, ActivityIndicator, TouchableWithoutFeedback, Keyboard } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import Typography from '../../components/ui/Typography';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { OnboardingStepResponse } from '../../types/onboarding';
@@ -24,6 +25,7 @@ import SellerCredForm from '../../components/onboarding/SellerCredForm';
 import SellerAboutForm from '../../components/onboarding/SellerAboutForm';
 
 const OnboardingScreen: React.FC = () => {
+  const { t } = useTranslation();
   const { data: stepData, isLoading, error } = useGetCurrentStepQuery();
   
 
@@ -84,7 +86,7 @@ const OnboardingScreen: React.FC = () => {
       default:
         return (
           <Typography variant="displayMd">
-            Step {currentStep} - Coming soon
+            {t('onboarding.stepComingSoon', { step: currentStep })}
           </Typography>
         );
     }
@@ -104,7 +106,7 @@ const OnboardingScreen: React.FC = () => {
     return (
       <SafeAreaView style={styles.container}>
         <Typography variant="displayMd" style={styles.error}>
-          Failed to fetch onboarding step
+          {t('onboarding.failedToFetchStep')}
         </Typography>
       </SafeAreaView>
     );

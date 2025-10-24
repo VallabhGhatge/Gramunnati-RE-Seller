@@ -13,14 +13,14 @@ const resources = {
   mr: { translation: mr },
 };
 
-// Get the stored language or default to 'en'
-const storedLanguage = storage.getString(LANGUAGE_KEY) || 'en';
+// Get the stored language, but don't default to 'en' for first-time users
+const storedLanguage = storage.getString(LANGUAGE_KEY);
 
 i18n
   .use(initReactI18next)
   .init({
     resources,
-    lng: storedLanguage,
+    lng: storedLanguage || 'en', // Use stored language or fallback to 'en' for i18n initialization
     fallbackLng: 'en',
     interpolation: {
       escapeValue: false,

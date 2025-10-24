@@ -1,6 +1,7 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, Platform } from 'react-native';
 import { createBottomTabNavigator, BottomTabBarProps } from '@react-navigation/bottom-tabs';
+import { useTranslation } from 'react-i18next';
 import HomeScreen from '../screens/HomeScreen';
 import OrdersScreen from '../screens/OrdersScreen';
 import WeatherScreen from '../screens/WeatherScreen';
@@ -25,16 +26,38 @@ import PaymentScreen from '../screens/PaymentScreen';
 const Tab = createBottomTabNavigator();
 
 function CustomTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
+  const { t } = useTranslation();
+  
   return (
     <View style={styles.tabBarContainer}>
       {state.routes.map((route, index) => {
         const { options } = descriptors[route.key];
-        // Always use string for label
-        const label = typeof options.tabBarLabel === 'string'
-          ? options.tabBarLabel
-          : typeof options.title === 'string'
-            ? options.title
-            : route.name;
+        
+        // Get translated label based on route name
+        let label;
+        switch (route.name) {
+          case 'Home':
+            label = t('tabs.home');
+            break;
+          case 'Products':
+            label = t('tabs.products');
+            break;
+          case 'Orders':
+            label = t('tabs.orders');
+            break;
+          case 'Payments':
+            label = t('tabs.payments');
+            break;
+          case 'Profile':
+            label = t('tabs.profile');
+            break;
+          default:
+            label = typeof options.tabBarLabel === 'string'
+              ? options.tabBarLabel
+              : typeof options.title === 'string'
+                ? options.title
+                : route.name;
+        }
 
         const isFocused = state.index === index;
 
@@ -105,17 +128,19 @@ function CustomTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
 }
 
 function MainNavigator() {
+  const { t } = useTranslation();
+  
   return (
     <Tab.Navigator
       initialRouteName="Home"
       tabBar={props => <CustomTabBar {...props} />}
       screenOptions={{ headerShown: false }}
     >
-      <Tab.Screen name="Home" component={HomeScreen} options={{ tabBarLabel: 'Home' }} />
-      <Tab.Screen name="Products" component={Productscreen} options={{ tabBarLabel: 'Products' }} />
-      <Tab.Screen name="Orders" component={OrdersScreen} options={{ tabBarLabel: 'Orders' }} />
-      <Tab.Screen name="Payments" component={PaymentScreen} options={{ tabBarLabel: 'Payments' }} />
-      <Tab.Screen name="Profile" component={ProfileScreen} options={{ tabBarLabel: 'Profile' }} />
+      <Tab.Screen name="Home" component={HomeScreen} options={{ tabBarLabel: t('tabs.home') }} />
+      <Tab.Screen name="Products" component={Productscreen} options={{ tabBarLabel: t('tabs.products') }} />
+      <Tab.Screen name="Orders" component={OrdersScreen} options={{ tabBarLabel: t('tabs.orders') }} />
+      <Tab.Screen name="Payments" component={PaymentScreen} options={{ tabBarLabel: t('tabs.payments') }} />
+      <Tab.Screen name="Profile" component={ProfileScreen} options={{ tabBarLabel: t('tabs.profile') }} />
     </Tab.Navigator>
   );
 }

@@ -1,5 +1,6 @@
 import React from 'react';
 import { View, StyleSheet, TouchableOpacity, Image } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import Typography from './Typography';
 import theme from '../../theme';
 import EditIcon from '../icons/EditIcon';
@@ -56,6 +57,7 @@ const ProductCard: React.FC<ProductCardProps> = ({
   showProducts = false,
   products = [],
 }) => {
+  const { t } = useTranslation();
   const formatPrice = (amount: number) => {
     return `₹${amount.toLocaleString('en-IN')}`;
   };
@@ -121,7 +123,7 @@ const ProductCard: React.FC<ProductCardProps> = ({
         ) : (
           <View style={styles.placeholderImage}>
             <Typography variant="textSm" style={styles.placeholderText}>
-              No Image
+              {t('products.noImage')}
             </Typography>
           </View>
         )}
@@ -140,7 +142,7 @@ const ProductCard: React.FC<ProductCardProps> = ({
               quantity > 0 ? styles.inStockDot : styles.outOfStockDot
             ]} />
             <Typography variant="textXs" style={[styles.stockText, { color: quantity > 0 ? theme.colors.success[700] : theme.colors.error[700], }]} >
-              {quantity > 0 ? 'In-Stock' : 'Out of Stock'}
+              {quantity > 0 ? t('products.inStock') : t('products.outOfStock')}
             </Typography>
           </View>
         )}
@@ -154,7 +156,7 @@ const ProductCard: React.FC<ProductCardProps> = ({
               badge.text === "Active Offer" ? styles.inStockDot : styles.outOfStockDot
             ]} />
             <Typography variant="textXs" style={[styles.stockText, { color: badge.color }]} >
-              {badge.text}
+              {badge.text === "Active Offer" ? t('products.activeOffer') : t('products.inactiveOffer')}
             </Typography>
           </View>
         }
@@ -169,7 +171,7 @@ const ProductCard: React.FC<ProductCardProps> = ({
               styles.outOfStockDot
             ]} />
             <Typography variant="textXs" style={[styles.stockText, { color: theme.colors.warning[700], }]} >
-              {'On-Hold'}
+              {t('products.onHold')}
             </Typography>
           </View>
         }
@@ -186,7 +188,7 @@ const ProductCard: React.FC<ProductCardProps> = ({
 
         {quantity && (
           <Typography variant="textXs" style={styles.quantity}>
-            {quantity} Qty.
+            {quantity} {t('products.qty')}
           </Typography>
         )}
 
@@ -234,7 +236,7 @@ const ProductCard: React.FC<ProductCardProps> = ({
                   isActive ? styles.deactivateButtonText : styles.activateButtonText
                 ]}
               >
-                {isActive ? 'Deactivate' : 'Activate'}
+                {isActive ? t('products.deactivate') : t('products.activate')}
               </Typography>
             </TouchableOpacity>
           )}
@@ -279,7 +281,10 @@ const styles = StyleSheet.create({
   },
   placeholderText: {
     color: theme.colors.gray[500],
-    fontSize: 10,
+    fontWeight:400,
+    fontSize:10,
+    padding:8,
+    textAlign:'center'
   },
   badge: {
     position: 'absolute',

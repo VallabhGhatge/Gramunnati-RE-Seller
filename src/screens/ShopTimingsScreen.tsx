@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { View, StyleSheet, TouchableOpacity, ScrollView, Modal, Platform, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
+import { useTranslation } from 'react-i18next';
 import { useGetMe } from '../hooks/useGetMe';
 import { useSaveOperatingHoursMutation } from '../redux/apis/onboarding.api';
 import Typography from '../components/ui/Typography';
@@ -18,6 +19,7 @@ interface DayTiming {
 }
 
 const ShopTimingsScreen = () => {
+  const { t } = useTranslation();
   const navigation = useNavigation();
   const { userData, refetch } = useGetMe();
   const [saveOperatingHours, { isLoading }] = useSaveOperatingHoursMutation();
@@ -118,7 +120,7 @@ const ShopTimingsScreen = () => {
         }));
 
       if (operatingHours.length === 0) {
-        Alert.alert('Error', 'Please select at least one day for shop timings');
+        Alert.alert(t('profile.error'), t('profile.pleaseSelectAtLeastOneDay'));
         return;
       }
 
@@ -134,12 +136,12 @@ const ShopTimingsScreen = () => {
       // Refetch user data to get updated information
       await refetch();
 
-      Alert.alert('Success', 'Shop timings updated successfully', [
+      Alert.alert(t('profile.success'), t('profile.shopTimingsUpdatedSuccessfully'), [
         { text: 'OK', onPress: () => navigation.goBack() }
       ]);
     } catch (error) {
       console.error('Error updating shop timings:', error);
-      Alert.alert('Error', 'Failed to update shop timings. Please try again.');
+      Alert.alert(t('profile.error'), t('profile.failedToUpdateShopTimings'));
     }
   };
 
@@ -151,14 +153,14 @@ const ShopTimingsScreen = () => {
           <BackIcon color={theme.colors.gray[800]} size={24} />
         </TouchableOpacity>
         <Typography variant="displayXs" style={styles.headerTitle}>
-          Shop timings
+          {t('profile.shopTimingsTitle')}
         </Typography>
         <View style={styles.headerSpacer} />
       </View>
 
       <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
         <Typography variant="textSm" style={styles.question}>
-          Which days is your shop open?
+          {t('profile.whichDaysIsYourShopOpen')}
         </Typography>
         
         {displayDays.map((day, idx) => (
@@ -189,7 +191,7 @@ const ShopTimingsScreen = () => {
             {dayTimings[idx].isEnabled && (
               <View style={styles.timeRow}>
                 <View style={{ flex: 1, marginRight: 8 }}>
-                  <Typography variant="textSm" style={styles.timeLabel}>Opening time</Typography>
+                  <Typography variant="textSm" style={styles.timeLabel}>{t('profile.openingTime')}</Typography>
                   <TouchableOpacity
                     style={styles.timeInput}
                     onPress={() => setShowOpening(idx)}
@@ -217,14 +219,14 @@ const ShopTimingsScreen = () => {
                           locale={Platform.OS === 'ios' ? undefined : 'en'}
                         />
                         <TouchableOpacity onPress={() => setShowOpening(null)} style={styles.doneButton}>
-                          <Typography variant="textMd" style={{ color: theme.colors.primary[600] }}>Done</Typography>
+                          <Typography variant="textMd" style={{ color: theme.colors.primary[600] }}>{t('profile.done')}</Typography>
                         </TouchableOpacity>
                       </View>
                     </View>
                   </Modal>
                 </View>
                 <View style={{ flex: 1, marginLeft: 8 }}>
-                  <Typography variant="textSm" style={styles.timeLabel}>Closing time</Typography>
+                  <Typography variant="textSm" style={styles.timeLabel}>{t('profile.closingTime')}</Typography>
                   <TouchableOpacity
                     style={styles.timeInput}
                     onPress={() => setShowClosing(idx)}
@@ -252,7 +254,7 @@ const ShopTimingsScreen = () => {
                           locale={Platform.OS === 'ios' ? undefined : 'en'}
                         />
                         <TouchableOpacity onPress={() => setShowClosing(null)} style={styles.doneButton}>
-                          <Typography variant="textMd" style={{ color: theme.colors.primary[600] }}>Done</Typography>
+                          <Typography variant="textMd" style={{ color: theme.colors.primary[600] }}>{t('profile.done')}</Typography>
                         </TouchableOpacity>
                       </View>
                     </View>
@@ -267,7 +269,7 @@ const ShopTimingsScreen = () => {
         <View style={styles.buttonContainer}>
           <Button
             onPress={handleSave}
-            title={isLoading ? 'Saving...' : 'Save Changes'}
+            title={isLoading ? t('profile.saving') : t('profile.saveChanges')}
             loading={isLoading}
             disabled={isLoading || !dayTimings.some(day => day.isEnabled)}
           />

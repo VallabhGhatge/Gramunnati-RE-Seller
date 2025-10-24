@@ -1,5 +1,6 @@
 import React from 'react';
 import { View, Text, ScrollView, StyleSheet } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import colors from '../../theme/colors';
 import { StoreOverviewCard as StoreOverviewCardType } from '../../data/homeData';
 import StoreOverviewCard from './StoreOverviewCard';
@@ -17,11 +18,12 @@ const StoreOverviewSection: React.FC<StoreOverviewSectionProps> = ({
   onCardActionPress,
   onCardFilterPress,
 }) => {
+  const { t } = useTranslation();
   return (
     <View style={{ flex: 1, backgroundColor: 'white', borderTopLeftRadius: 12, borderTopRightRadius: 12, bottom:12 }}>
       {/* Section Header */}
       <View style={{ paddingHorizontal: 20, paddingVertical: 24 }}>
-        <Typography variant="textSm" style={styles.title}>{`Store Overview`}</Typography>
+        <Typography variant="textSm" style={styles.title}>{t('home.storeOverview')}</Typography>
       </View>
 
       {/* Cards */}

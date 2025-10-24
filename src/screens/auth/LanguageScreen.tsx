@@ -11,6 +11,7 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { AuthStackParamList } from '../../types/auth-stack-param.type';
 import { changeLanguage } from '../../i18n';
 import Logo1 from '../../assets/icons/Logo1';
+import { useTranslation } from 'react-i18next';
 
 const LANGUAGES: { key: string; label: string; description: string }[] = [
   {
@@ -34,6 +35,7 @@ const LANGUAGE_KEY = 'APP_LANGUAGE';
 
 const LanguageScreen = () => {
   const navigation = useNavigation<NativeStackNavigationProp<AuthStackParamList>>();
+  const { t } = useTranslation();
   const selected = storage.getString(LANGUAGE_KEY);
   const [localSelected, setLocalSelected] = React.useState<string | null>(selected ?? null);
   // const [loading, setLoading] = React.useState(true);
@@ -60,10 +62,10 @@ const LanguageScreen = () => {
         <Logo1 height={100} width={60} />
         <View style={{ flex: 1 }}>
             <Typography variant="displayMd" fontFamily="geist" style={styles.bold}>
-              Hello! <Typography style={styles.emoji}>👋🏼</Typography>
+              {t('auth.hello')} <Typography style={styles.emoji}>👋🏼</Typography>
             </Typography>
           <Typography variant="textMd" style={styles.subtitle}>
-          Which language would you like to continue with?
+          {t('auth.whichLanguage')}
           </Typography>
           <View style={{ marginTop: 24 }}>
             {LANGUAGES.map(lang => (
@@ -79,21 +81,21 @@ const LanguageScreen = () => {
         </View>
         <View style={styles.bottomContainer}>
           <Button
-            title="Accept"
+            title={t('auth.accept')}
             onPress={onAccept}
             disabled={!localSelected}
             style={([styles.acceptBtn, !localSelected ? styles.acceptBtnDisabled : null].filter(Boolean) as any)}
           />
           <Typography variant="textSm" style={styles.termsText}>
-            By clicking, I agree with {' '}
+            {t('auth.byClicking')} {' '}
             <Typography
               variant="textSm"
               style={styles.link}
               onPress={() => Linking.openURL('https://your-terms-url.com')}
             >
-              Terms & Conditions
+              {t('common.termsAndConditions')}
             </Typography>
-            {' '}and safety guidelines
+            {' '}{t('auth.andSafetyGuidelines')}
           </Typography>
         </View>
       </View>

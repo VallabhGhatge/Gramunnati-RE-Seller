@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { View, StyleSheet, TouchableOpacity, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
+import { useTranslation } from 'react-i18next';
 import { useGetMe } from '../hooks/useGetMe';
 import Typography from '../components/ui/Typography';
 import Input from '../components/ui/Input';
@@ -9,6 +10,7 @@ import BackIcon from '../assets/icons/BackIcon';
 import theme from '../theme';
 
 const BankDetailsScreen = () => {
+  const { t } = useTranslation();
   const navigation = useNavigation();
   const { userData } = useGetMe();
   
@@ -38,8 +40,8 @@ const BankDetailsScreen = () => {
         <TouchableOpacity onPress={handleBack} style={styles.backButton}>
           <BackIcon color={theme.colors.gray[800]} size={24} />
         </TouchableOpacity>
-        <Typography variant="displayXs" style={styles.headerTitle}>
-          Bank Details
+        <Typography variant='displayXs' style={styles.headerTitle}>
+          {t('profile.bankDetailsTitle')}
         </Typography>
         <View style={styles.headerSpacer} />
       </View>
@@ -48,12 +50,12 @@ const BankDetailsScreen = () => {
         {/* Account Holder Name Field */}
         <View style={styles.inputContainer}>
           <Typography variant="textSm" style={styles.label}>
-            Account holder name
+            {t('profile.accountHolderName')}
           </Typography>
           <Input
             value={accountHolderName}
             onChangeText={setAccountHolderName}
-            placeholder="Enter account holder name"
+            placeholder={t('profile.enterAccountHolderName')}
             style={styles.input}
           />
         </View>
@@ -61,12 +63,12 @@ const BankDetailsScreen = () => {
         {/* Account Number Field */}
         <View style={styles.inputContainer}>
           <Typography variant="textSm" style={styles.label}>
-            Account number
+            {t('profile.accountNumber')}
           </Typography>
           <Input
             value={accountNumber}
             onChangeText={setAccountNumber}
-            placeholder="Enter account number"
+            placeholder={t('profile.enterAccountNumber')}
             keyboardType="numeric"
             style={styles.input}
           />
@@ -75,12 +77,12 @@ const BankDetailsScreen = () => {
         {/* IFSC Code Field */}
         <View style={styles.inputContainer}>
           <Typography variant="textSm" style={styles.label}>
-            IFCS code
+            {t('profile.ifscCode')}
           </Typography>
           <Input
             value={ifscCode}
             onChangeText={setIfscCode}
-            placeholder="Enter IFSC code"
+            placeholder={t('profile.enterIfscCode')}
             autoCapitalize="characters"
             style={styles.input}
           />
@@ -89,12 +91,12 @@ const BankDetailsScreen = () => {
         {/* Bank Name Field */}
         <View style={styles.inputContainer}>
           <Typography variant="textSm" style={styles.label}>
-            Bank name
+            {t('profile.bankName')}
           </Typography>
           <Input
             value={bankName}
             onChangeText={setBankName}
-            placeholder="Enter bank name"
+            placeholder={t('profile.enterBankName')}
             style={styles.input}
           />
         </View>

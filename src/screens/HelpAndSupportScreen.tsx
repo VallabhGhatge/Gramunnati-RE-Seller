@@ -1,5 +1,6 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, ScrollView, ActivityIndicator } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import Typography from '../components/ui/Typography';
 import theme from '../theme';
 import BackIcon from '../assets/icons/BackIcon';
@@ -9,6 +10,7 @@ import { useGetComplaintsQuery } from '../redux/apis/complaint.api';
 import { Complaint } from '../types/complaint.type';
 
 const HelpAndSupportScreen = () => {
+  const { t } = useTranslation();
   const { data: complaintsData, isLoading, error } = useGetComplaintsQuery();
 
   const handleBack = () => {
@@ -68,9 +70,9 @@ const HelpAndSupportScreen = () => {
       <View style={styles.complaintHeader}>
         <View style={styles.complaintIdContainer}>
           <Typography variant="textXs" style={styles.complaintIdLabel}>
-            Ticket ID
+            {t('profile.ticketId')}
           </Typography>
-          <Typography variant="textSm" style={styles.complaintIdValue}>
+          <Typography variant="textSm" style={styles.complaintIdValue} numberOfLines={2} ellipsizeMode="tail">
             {complaint.ticketId}
           </Typography>
         </View>
@@ -90,9 +92,9 @@ const HelpAndSupportScreen = () => {
       
       <View style={styles.subjectContainer}>
         <Typography variant="textXs" style={styles.subjectLabel}>
-          Subject
+          {t('profile.subject')}
         </Typography>
-        <Typography variant="textSm" style={styles.subjectValue}>
+        <Typography variant="textSm" style={styles.subjectValue} numberOfLines={2} ellipsizeMode="tail">
           {complaint.ticketCategory}
         </Typography>
       </View>
@@ -103,8 +105,8 @@ const HelpAndSupportScreen = () => {
           onPress={() => handleViewDetails(complaint)}
           activeOpacity={0.7}
         >
-          <Typography variant="textSm" style={styles.viewDetailsText}>
-            View details
+          <Typography variant="textSm" style={styles.viewDetailsText} numberOfLines={1} ellipsizeMode="tail">
+            {t('profile.viewDetails')}
           </Typography>
           <RightArrowIcon2 color={theme.colors.primary[600]} width={16} height={16} />
         </TouchableOpacity>
@@ -120,8 +122,8 @@ const HelpAndSupportScreen = () => {
         <TouchableOpacity onPress={handleBack} style={styles.backButton}>
           <BackIcon color={theme.colors.gray[800]} size={24} />
         </TouchableOpacity>
-        <Typography variant="displayXs" style={styles.headerTitle}>
-          Help and support
+        <Typography variant='displayXs' style={styles.headerTitle} numberOfLines={2} ellipsizeMode="tail">
+          {t('profile.helpAndSupportTitle')}
         </Typography>
         <View style={styles.headerSpacer} />
       </View>
@@ -131,13 +133,13 @@ const HelpAndSupportScreen = () => {
           <View style={styles.loadingContainer}>
             <ActivityIndicator size="large" color={theme.colors.primary[600]} />
             <Typography variant="textMd" style={styles.loadingText}>
-              Loading complaints...
+              {t('profile.loadingComplaints')}
             </Typography>
           </View>
         ) : error ? (
           <View style={styles.errorContainer}>
             <Typography variant="textMd" style={styles.errorText}>
-              Failed to load complaints. Please try again.
+              {t('profile.failedToLoadComplaints')}
             </Typography>
           </View>
         ) : (
@@ -149,10 +151,10 @@ const HelpAndSupportScreen = () => {
             ) : (
               <View style={styles.emptyContainer}>
                 <Typography variant="textMd" style={styles.emptyText}>
-                  No complaints found
+                  {t('profile.noComplaintsFound')}
                 </Typography>
                 <Typography variant="textSm" style={styles.emptySubText}>
-                  You haven't raised any complaints yet
+                  {t('profile.youHaventRaisedAnyComplaints')}
                 </Typography>
               </View>
             )}
@@ -168,7 +170,7 @@ const HelpAndSupportScreen = () => {
           activeOpacity={0.8}
         >
           <Typography variant="textLg" style={styles.raiseComplaintButtonText}>
-            Raise complaint
+            {t('profile.raiseComplaint')}
           </Typography>
         </TouchableOpacity>
       </View>
@@ -198,6 +200,8 @@ const styles = StyleSheet.create({
   headerTitle: {
     color: theme.colors.gray[800],
     fontWeight: 'bold',
+    flex: 1,
+    marginRight: 8,
   },
   headerSpacer: {
     width: 32,
@@ -266,6 +270,7 @@ const styles = StyleSheet.create({
   },
   complaintIdContainer: {
     flex: 1,
+    minWidth: 0, // Allow text to wrap properly
   },
   complaintIdLabel: {
     color: theme.colors.gray[500],
@@ -301,7 +306,9 @@ const styles = StyleSheet.create({
   },
   subjectContainer: {
     marginBottom: 16,
-    paddingHorizontal:16
+    paddingHorizontal:16,
+    flex: 1,
+    minWidth: 0, // Allow text to wrap properly
   },
   subjectLabel: {
     color: theme.colors.gray[500],

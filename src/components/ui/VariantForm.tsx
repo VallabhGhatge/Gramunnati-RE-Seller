@@ -91,7 +91,7 @@ const VariantForm: React.FC<VariantFormProps> = ({ onSave, productId, variantDat
     console.log('📊 Current state:', { isEditMode, isCopyMode, productId });
 
     if (!variantName.trim() || !price.trim()) {
-      Alert.alert('Error', 'Please fill in all required fields');
+      Alert.alert(t('products.error'), t('products.fillRequiredFields'));
       return;
     }
 
@@ -147,7 +147,7 @@ const VariantForm: React.FC<VariantFormProps> = ({ onSave, productId, variantDat
 
     // For non-copy mode, call the API
     if (!productId) {
-      Alert.alert('Error', 'Product ID is required');
+      Alert.alert(t('products.error'), t('products.productIdRequired'));
       return;
     }
 
@@ -164,11 +164,11 @@ const VariantForm: React.FC<VariantFormProps> = ({ onSave, productId, variantDat
         onSave?.(requestData);
         dispatch(closeSheet());
       } else {
-        Alert.alert('Error', result.s.m || `Failed to ${isEditMode ? 'update' : 'create'} variant`);
+        Alert.alert(t('products.error'), result.s.m || (isEditMode ? t('products.failedToUpdateVariant') : t('products.failedToCreateVariant')));
       }
     } catch (error: any) {
       console.error(`❌ Error ${isEditMode ? 'updating' : 'creating'} variant:`, error);
-      Alert.alert('Error', error?.data?.s?.m || `Failed to ${isEditMode ? 'update' : 'create'} variant`);
+      Alert.alert(t('products.error'), error?.data?.s?.m || (isEditMode ? t('products.failedToUpdateVariant') : t('products.failedToCreateVariant')));
     }
   };
 
@@ -188,36 +188,36 @@ const VariantForm: React.FC<VariantFormProps> = ({ onSave, productId, variantDat
       >
         <View style={styles.header}>
           <Typography variant="textXl" style={styles.title}>
-            {isEditMode ? t('Edit Variant') : t('Add New Variant')}
+            {isEditMode ? t('products.editVariant') : t('products.addNewVariant')}
           </Typography>
         </View>
 
         <View style={styles.form}>
           <Typography variant="textSm" style={styles.label}>
-            {t('Variant Name')} *
+            {t('products.variantName')} *
           </Typography>
           <Input
             disabled={isCopyMode}
             value={variantName}
             onChangeText={setVariantName}
-            placeholder={t('Enter variant name')}
+            placeholder={t('products.enterVariantName')}
             style={styles.input}
           />
 
           <Typography variant="textSm" style={styles.label}>
-            {t('Description')}
+            {t('products.description')}
           </Typography>
           <Input
           disabled={isCopyMode}
             value={description}
             onChangeText={setDescription}
-            placeholder={t('Enter a description...')}
+            placeholder={t('products.enterDescription')}
             style={styles.input}
             multiline={true}
           />
 
           <Typography variant="textSm" style={styles.label}>
-            {t('Product images')}
+            {t('products.productImages')}
           </Typography>
           <EnhancedFileUpload
             onFileSelect={(files) => setSelectedFile(files)}
@@ -232,36 +232,36 @@ const VariantForm: React.FC<VariantFormProps> = ({ onSave, productId, variantDat
 
 
           <Typography variant="textSm" style={[styles.label, { marginTop: 20 }]}>
-            {t('Price')}
+            {t('products.price')}
           </Typography>
           <Input
             value={price}
             onChangeText={setPrice}
-            placeholder={t('Enter price')}
+            placeholder={t('products.enterPrice')}
             keyboardType="numeric"
             style={styles.input}
           />
 
           <Typography variant="textSm" style={styles.label}>
-            {t('Stock')}
+            {t('products.stock')}
           </Typography>
           <Input
             value={stock}
             onChangeText={setStock}
-            placeholder={t('Enter Stock')}
+            placeholder={t('products.enterStock')}
             keyboardType="numeric"
             style={styles.input}
           />
 
 
           <Typography variant="textSm" style={styles.label}>
-            {t('Tags')}
+            {t('products.tags')}
           </Typography>
           <Input
           disabled={isCopyMode}
             value={tags}
             onChangeText={setTags}
-            placeholder={t('Enter tags separated by commas')}
+            placeholder={t('products.enterTagsSeparated')}
             style={styles.input}
           />
 
@@ -284,7 +284,7 @@ const VariantForm: React.FC<VariantFormProps> = ({ onSave, productId, variantDat
               </View>
             </TouchableOpacity>
             <Typography variant="textMd" style={[styles.label, { marginBottom: 0, flex: 1, marginLeft: 12 }]}> 
-              {t('Activate product')}
+              {t('products.activateProduct')}
             </Typography>
           </View>
 
@@ -293,13 +293,13 @@ const VariantForm: React.FC<VariantFormProps> = ({ onSave, productId, variantDat
 
         <View style={styles.buttonContainer}>
           <Button
-            title={t('Cancel')}
+            title={t('products.cancel')}
             onPress={handleCancel}
             variant="outline"
             style={styles.cancelButton}
           />
           <Button
-            title={isCreating ? t('Saving...') : (isEditMode ? t('Update Variant') : t('Add Variant'))}
+            title={isCreating ? t('products.saving') : (isEditMode ? t('products.updateVariant') : t('products.addVariant'))}
             onPress={handleSave}
             loading={isCreating}
             disabled={!variantName.trim() || !price.trim() || isCreating}

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { View, StyleSheet, TouchableOpacity, FlatList, RefreshControl, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
+import { useTranslation } from 'react-i18next';
 import Typography from '../components/ui/Typography';
 import Input from '../components/ui/Input';
 import Button from '../components/ui/Button';
@@ -15,6 +16,7 @@ import ProductCard from '../components/ui/ProductCard';
 type ComboStatus = 'all' | 'active' | 'inactive';
 
 const ComboManagementScreen = () => {
+  const { t } = useTranslation();
   const navigation = useNavigation();
   const [searchText, setSearchText] = useState('');
   const [debouncedSearchText, setDebouncedSearchText] = useState('');
@@ -118,9 +120,9 @@ const ComboManagementScreen = () => {
     <View style={styles.chipsContainer}>
       <FlatList
         data={[
-          { key: 'all' as ComboStatus, label: 'All' },
-          { key: 'active' as ComboStatus, label: 'Active' },
-          { key: 'inactive' as ComboStatus, label: 'Inactive' },
+          { key: 'all' as ComboStatus, label: t('profile.all') },
+          { key: 'active' as ComboStatus, label: t('profile.activeCombo') },
+          { key: 'inactive' as ComboStatus, label: t('profile.inactiveCombo') },
         ]}
         horizontal
         showsHorizontalScrollIndicator={false}
@@ -157,8 +159,8 @@ const ComboManagementScreen = () => {
         <TouchableOpacity onPress={handleBack} style={styles.backButton}>
           <BackIcon color={theme.colors.gray[800]} size={24} />
         </TouchableOpacity>
-        <Typography variant="displayXs" style={styles.headerTitle}>
-          Combo Management
+        <Typography variant='displayXs' style={styles.headerTitle}>
+          {t('profile.comboManagementTitle')}
         </Typography>
         <View style={styles.headerSpacer} />
       </View>
@@ -168,7 +170,7 @@ const ComboManagementScreen = () => {
         <Input
           value={searchText}
           onChangeText={setSearchText}
-          placeholder="Search by product name.."
+          placeholder={t('profile.searchByProductName')}
           style={styles.searchInput}
           startIcon={<SearchIcon size={20} />}
         />
@@ -197,10 +199,10 @@ const ComboManagementScreen = () => {
           !isLoading ? (
             <View style={styles.emptyContainer}>
               <Typography variant="textLg" style={styles.emptyText}>
-                No combos found
+                {t('profile.noCombosFound')}
               </Typography>
               <Typography variant="textMd" style={styles.emptySubtext}>
-                {searchText ? 'Try adjusting your search' : 'Create your first combo to get started'}
+                {searchText ? t('profile.tryAdjustingYourSearch') : t('profile.createYourFirstCombo')}
               </Typography>
             </View>
           ) : null
@@ -209,7 +211,7 @@ const ComboManagementScreen = () => {
 
       {/* Floating Action Button */}
       <Button
-        title="Create New Combo"
+        title={t('profile.createNewCombo')}
         onPress={handleCreateCombo}
         style={styles.floatingButton}
         startIcon={<AddIcon size={20} />}

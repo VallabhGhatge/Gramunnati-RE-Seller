@@ -84,13 +84,13 @@ const AddProductScreen = () => {
       {
         id: 'productName',
         type: 'input',
-        title: t('Product name'),
+        title: t('products.productName'),
         content: (
           <View style={styles.searchContainer}>
             <SearchInput
               value={productName}
               onChangeText={(text)=>handleProductNameChange(text)}
-              placeholder={t('Enter product name')}
+              placeholder={t('products.enterProductName')}
               style={styles.input}
               searchResults={searchResults?.r?.data?.data || []}
               onSelectResult={handleProductSelect}
@@ -103,7 +103,7 @@ const AddProductScreen = () => {
       {
         id: 'category',
         type: 'input',
-        title: t('Category'),
+        title: t('products.category'),
         content: (
           <Input
             value={category}
@@ -112,7 +112,7 @@ const AddProductScreen = () => {
             onSelect={val => {
               setCategory(val);
             }}
-            placeholder={t('Select category')}
+            placeholder={t('products.selectCategory')}
             style={styles.input}
             disabled={isCopyingProduct} // Disable during copy operation
           />
@@ -121,13 +121,13 @@ const AddProductScreen = () => {
       {
         id: 'productCode',
         type: 'input',
-        title: t('Product Code'),
+        title: t('products.productCode'),
         content: (
           <Input
             value={productCode}
             type="text"
             onChangeText={setProductCode}
-            placeholder={t('Enter Product Code')}
+            placeholder={t('products.enterProductCode')}
             style={styles.input}
             disabled={isCopyingProduct}
           />
@@ -171,7 +171,7 @@ const AddProductScreen = () => {
       content: (
         <Button
           variant='outline'
-          title={isCreatingProduct ? 'Creating Product...' : 'Add New Variant'}
+          title={isCreatingProduct ? t('products.creatingProduct') : t('products.addNewVariant')}
           onPress={handleAddVariant}
           style={{ marginTop: 12, marginBottom: 12 }}
           disabled={isCreatingProduct}
@@ -274,7 +274,7 @@ const AddProductScreen = () => {
       // Check if we have the required fields to create a new product
       if (!productName.trim() || !category.trim()) {
         // Show alert that product name and category are required
-        console.log("Please enter product name and select category first");
+        console.log(t('products.pleaseEnterProductNameAndCategory'));
         return;
       }
 
@@ -306,7 +306,7 @@ const AddProductScreen = () => {
           }
         }));
       } catch (error) {
-        console.error("Failed to create product:", error);
+        console.error(t('products.failedToCreateProduct'), error);
         // You might want to show an error message to the user here
       }
     } else {
@@ -505,9 +505,9 @@ const AddProductScreen = () => {
           <Button
             variant='primary'
             title={
-              isSubmitting ? 'Submitting...' :
-                isCopyingProductMutation || isCopyingVariant ? 'Copying Product...' :
-                  isCopyingProduct ? 'Copy Product' : 'Add New Product'
+              isSubmitting ? t('products.submitting') :
+                isCopyingProductMutation || isCopyingVariant ? t('products.copyingProduct') :
+                  isCopyingProduct ? t('products.copyProduct') : t('products.addNewProduct')
             }
             onPress={handleAddNewProduct}
             disabled={

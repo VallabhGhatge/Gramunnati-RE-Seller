@@ -1,5 +1,6 @@
 import React, { useMemo, useState, useEffect } from 'react';
 import { View, Text, Dimensions, StyleSheet } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import Svg, { Path, Circle, G, Line } from 'react-native-svg';
 import colors from '../../theme/colors';
 
@@ -14,6 +15,7 @@ const SimpleRevenueChart: React.FC<SimpleRevenueChartProps> = ({
   yAxis, 
   loading = false 
 }) => {
+  const { t } = useTranslation();
   const screenWidth = Dimensions.get('window').width;
   const chartWidth = screenWidth - 40;
   const chartHeight = 180;
@@ -94,7 +96,7 @@ const SimpleRevenueChart: React.FC<SimpleRevenueChartProps> = ({
     return (
       <View style={styles.container}>
         <View style={[styles.chartContainer, { width: chartWidth, height: chartHeight }]}>
-          <Text style={styles.loadingText}>Loading...</Text>
+          <Text style={styles.loadingText}>{t('home.loading')}</Text>
         </View>
       </View>
     );
@@ -200,7 +202,7 @@ const SimpleRevenueChart: React.FC<SimpleRevenueChartProps> = ({
             )}
           </>
         ) : (
-          <Text style={styles.noDataText}>No data available</Text>
+          <Text style={styles.noDataText}>{t('home.noDataAvailable')}</Text>
         )}
       </View>
     </View>

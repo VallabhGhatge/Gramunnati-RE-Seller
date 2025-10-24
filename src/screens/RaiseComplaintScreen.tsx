@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Alert } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import Typography from '../components/ui/Typography';
 import Input from '../components/ui/Input';
 import Button from '../components/ui/Button';
@@ -19,6 +20,7 @@ interface DocumentFile {
 }
 
 const RaiseComplaintScreen = () => {
+  const { t } = useTranslation();
   const [createComplaint, { isLoading }] = useCreateComplaintMutation();
   
   const [formData, setFormData] = useState<CreateComplaintRequest>({
@@ -59,16 +61,16 @@ const RaiseComplaintScreen = () => {
     const newErrors: Partial<CreateComplaintRequest> = {};
 
     if (!formData.ticketCategory) {
-      newErrors.ticketCategory = 'Please select a ticket category';
+      newErrors.ticketCategory = t('profile.pleaseSelectTicketCategory');
     }
     if (!formData.orderId.trim()) {
-      newErrors.orderId = 'Please enter Order ID';
+      newErrors.orderId = t('profile.pleaseEnterOrderId');
     }
     if (!formData.paymentId.trim()) {
-      newErrors.paymentId = 'Please enter Payment ID';
+      newErrors.paymentId = t('profile.pleaseEnterPaymentId');
     }
     if (!formData.description.trim()) {
-      newErrors.description = 'Please enter description';
+      newErrors.description = t('profile.pleaseEnterDescription');
     }
 
     setErrors(newErrors);
@@ -84,8 +86,8 @@ const RaiseComplaintScreen = () => {
       const result = await createComplaint(formData).unwrap();
       
       Alert.alert(
-        'Success',
-        'Your complaint has been submitted successfully!',
+        t('profile.success'),
+        t('profile.yourComplaintHasBeenSubmitted'),
         [
           {
             text: 'OK',
@@ -98,8 +100,8 @@ const RaiseComplaintScreen = () => {
     } catch (error: any) {
       console.error('Error creating complaint:', error);
       Alert.alert(
-        'Error',
-        error?.data?.s?.m || 'Failed to submit complaint. Please try again.',
+        t('profile.error'),
+        error?.data?.s?.m || t('profile.failedToSubmitComplaint'),
         [{ text: 'OK' }]
       );
     }
@@ -117,8 +119,8 @@ const RaiseComplaintScreen = () => {
         <TouchableOpacity onPress={handleBack} style={styles.backButton}>
           <BackIcon color={theme.colors.gray[800]} size={24} />
         </TouchableOpacity>
-        <Typography variant="displayXs" style={styles.headerTitle}>
-          Raise complaint
+        <Typography variant='displayXs' style={styles.headerTitle}>
+          {t('profile.raiseComplaintTitle')}
         </Typography>
         <View style={styles.headerSpacer} />
       </View>
@@ -127,13 +129,13 @@ const RaiseComplaintScreen = () => {
         {/* Ticket Category */}
         <View style={styles.fieldContainer}>
           <Typography variant="textSm" style={styles.fieldLabel}>
-            Ticket category
+            {t('profile.ticketCategory')}
           </Typography>
           <Input
             type="select"
             value={formData.ticketCategory}
             onSelect={(value) => handleInputChange('ticketCategory', value)}
-            placeholder="Select ticket category"
+            placeholder={t('profile.selectTicketCategory')}
             options={categoryOptions}
             error={errors.ticketCategory}
           />
@@ -142,12 +144,12 @@ const RaiseComplaintScreen = () => {
         {/* Order ID */}
         <View style={styles.fieldContainer}>
           <Typography variant="textSm" style={styles.fieldLabel}>
-            Order ID
+            {t('profile.orderId')}
           </Typography>
           <Input
             value={formData.orderId}
             onChangeText={(value) => handleInputChange('orderId', value)}
-            placeholder="Enter Order ID"
+            placeholder={t('profile.enterOrderId')}
             error={errors.orderId}
           />
         </View>
@@ -155,12 +157,12 @@ const RaiseComplaintScreen = () => {
         {/* Payment ID */}
         <View style={styles.fieldContainer}>
           <Typography variant="textSm" style={styles.fieldLabel}>
-            Payment ID
+            {t('profile.paymentId')}
           </Typography>
           <Input
             value={formData.paymentId}
             onChangeText={(value) => handleInputChange('paymentId', value)}
-            placeholder="Enter Payment ID"
+            placeholder={t('profile.enterPaymentId')}
             error={errors.paymentId}
           />
         </View>
@@ -168,12 +170,12 @@ const RaiseComplaintScreen = () => {
         {/* Description */}
         <View style={styles.fieldContainer}>
           <Typography variant="textSm" style={styles.fieldLabel}>
-            Description
+            {t('profile.description')}
           </Typography>
           <Input
             value={formData.description}
             onChangeText={(value) => handleInputChange('description', value)}
-            placeholder="Describe your complaint in detail"
+            placeholder={t('profile.describeYourComplaintInDetail')}
             multiline={true}
             error={errors.description}
           />
@@ -184,11 +186,11 @@ const RaiseComplaintScreen = () => {
           <View style={styles.documentHeader}>
             <DocumentIcon size={20} color={theme.colors.primary[600]} />
             <Typography variant="textSm" style={styles.documentLabel}>
-              Supporting documents (Optional)
+              {t('profile.supportingDocuments')}
             </Typography>
           </View>
           <Typography variant="textSm" style={styles.documentSubLabel}>
-            PDF or JPG (max. 10MB)
+            {t('profile.pdfOrJpg')}
           </Typography>
           <FileUpload
             onFileSelect={handleFileSelect}
@@ -203,7 +205,7 @@ const RaiseComplaintScreen = () => {
       {/* Continue Button */}
       <View style={styles.bottomContainer}>
         <Button
-          title="Continue"
+          title={t('profile.continue')}
           onPress={handleSubmit}
           loading={isLoading}
           style={styles.continueButton}

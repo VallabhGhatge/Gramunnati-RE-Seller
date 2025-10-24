@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { View, StyleSheet, TouchableOpacity, ScrollView, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
+import { useTranslation } from 'react-i18next';
 import { useGetMe } from '../hooks/useGetMe';
 import { useSaveShopAddressMutation } from '../redux/apis/onboarding.api';
 import Typography from '../components/ui/Typography';
@@ -11,6 +12,7 @@ import BackIcon from '../assets/icons/BackIcon';
 import theme from '../theme';
 
 const ShopDetailsScreen = () => {
+  const { t } = useTranslation();
   const navigation = useNavigation();
   const { userData, refetch } = useGetMe();
   const [saveShopAddress, { isLoading }] = useSaveShopAddressMutation();
@@ -29,7 +31,7 @@ const ShopDetailsScreen = () => {
   const handleSave = async () => {
     try {
       if (!shopName.trim() || !shopAddress.trim() || !village.trim() || !pinCode.trim() || !state.trim() || !district.trim()) {
-        Alert.alert('Error', 'Please fill in all fields');
+        Alert.alert(t('profile.error'), t('profile.pleaseFillInAllFields'));
         return;
       }
 
@@ -47,12 +49,12 @@ const ShopDetailsScreen = () => {
       // Refetch user data to get updated information
       await refetch();
 
-      Alert.alert('Success', 'Shop details updated successfully', [
+      Alert.alert(t('profile.success'), t('profile.shopDetailsUpdatedSuccessfully'), [
         { text: 'OK', onPress: () => navigation.goBack() }
       ]);
     } catch (error) {
       console.error('Error updating shop details:', error);
-      Alert.alert('Error', 'Failed to update shop details. Please try again.');
+      Alert.alert(t('profile.error'), t('profile.failedToUpdateShopDetails'));
     }
   };
 
@@ -64,7 +66,7 @@ const ShopDetailsScreen = () => {
           <BackIcon color={theme.colors.gray[800]} size={24} />
         </TouchableOpacity>
         <Typography variant="displayXs" style={styles.headerTitle}>
-          Shop Details
+          {t('profile.shopDetailsTitle')}
         </Typography>
         <View style={styles.headerSpacer} />
       </View>
@@ -73,12 +75,12 @@ const ShopDetailsScreen = () => {
         {/* Shop Name Field */}
         <View style={styles.inputContainer}>
           <Typography variant="textSm" style={styles.label}>
-            Shop name
+            {t('profile.shopName')}
           </Typography>
           <Input
             value={shopName}
             onChangeText={setShopName}
-            placeholder="Enter shop name"
+            placeholder={t('profile.enterShopName')}
             style={styles.input}
           />
         </View>
@@ -86,12 +88,12 @@ const ShopDetailsScreen = () => {
         {/* Shop Address Field */}
         <View style={styles.inputContainer}>
           <Typography variant="textSm" style={styles.label}>
-            Shop address
+            {t('profile.shopAddress')}
           </Typography>
           <Input
             value={shopAddress}
             onChangeText={setShopAddress}
-            placeholder="Enter shop address"
+            placeholder={t('profile.enterShopAddress')}
             style={styles.input}
           />
         </View>
@@ -99,12 +101,12 @@ const ShopDetailsScreen = () => {
         {/* Village Field */}
         <View style={styles.inputContainer}>
           <Typography variant="textSm" style={styles.label}>
-            Village
+            {t('profile.village')}
           </Typography>
           <Input
             value={village}
             onChangeText={setVillage}
-            placeholder="Enter village"
+            placeholder={t('profile.enterVillage')}
             style={styles.input}
           />
         </View>
@@ -112,12 +114,12 @@ const ShopDetailsScreen = () => {
         {/* Pin Code Field */}
         <View style={styles.inputContainer}>
           <Typography variant="textSm" style={styles.label}>
-            Pin code
+            {t('profile.pinCode')}
           </Typography>
           <Input
             value={pinCode}
             onChangeText={setPinCode}
-            placeholder="Enter pin code"
+            placeholder={t('profile.enterPinCode')}
             keyboardType="numeric"
             style={styles.input}
           />
@@ -126,12 +128,12 @@ const ShopDetailsScreen = () => {
         {/* State Field */}
         <View style={styles.inputContainer}>
           <Typography variant="textSm" style={styles.label}>
-            State
+            {t('profile.state')}
           </Typography>
           <Input
             value={state}
             onChangeText={setState}
-            placeholder="Enter state"
+            placeholder={t('profile.enterState')}
             style={styles.input}
           />
         </View>
@@ -139,12 +141,12 @@ const ShopDetailsScreen = () => {
         {/* District Field */}
         <View style={styles.inputContainer}>
           <Typography variant="textSm" style={styles.label}>
-            District
+            {t('profile.district')}
           </Typography>
           <Input
             value={district}
             onChangeText={setDistrict}
-            placeholder="Enter district"
+            placeholder={t('profile.enterDistrict')}
             style={styles.input}
           />
         </View>
@@ -153,7 +155,7 @@ const ShopDetailsScreen = () => {
         <View style={styles.buttonContainer}>
           <Button
             onPress={handleSave}
-            title={isLoading ? 'Saving...' : 'Save Changes'}
+            title={isLoading ? t('profile.saving') : t('profile.saveChanges')}
             loading={isLoading}
             disabled={isLoading || !shopName.trim() || !shopAddress.trim() || !village.trim() || !pinCode.trim() || !state.trim() || !district.trim()}
           />
