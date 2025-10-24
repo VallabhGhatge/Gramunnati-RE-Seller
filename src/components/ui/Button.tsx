@@ -1,6 +1,7 @@
 import React from 'react';
-import { TouchableOpacity, Text, StyleSheet, ViewStyle, TextStyle, View, ActivityIndicator } from 'react-native';
+import { TouchableOpacity, StyleSheet, ViewStyle, TextStyle, View, ActivityIndicator } from 'react-native';
 import theme from '../../theme';
+import Typography from './Typography';
 
 type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'ghost';
 
@@ -14,6 +15,7 @@ type ButtonProps = {
   startIcon?: React.ReactNode;
   endIcon?: React.ReactNode;
   loading?: boolean;
+  fontFamily?: keyof typeof theme.typography.fontFamily;
 };
 
 const Button: React.FC<ButtonProps> = ({
@@ -26,6 +28,7 @@ const Button: React.FC<ButtonProps> = ({
   startIcon,
   endIcon,
   loading = false,
+  fontFamily,
 }) => {
   const getVariantStyles = () => {
     const baseStyle = {
@@ -86,7 +89,13 @@ const Button: React.FC<ButtonProps> = ({
         ) : (
           <>
             {startIcon && <View style={styles.iconContainer}>{startIcon}</View>}
-            <Text style={[styles.text, { color: getTextColor() }, textStyle]}>{title}</Text>
+            <Typography 
+              variant="textMd" 
+              fontFamily={fontFamily}
+              style={[styles.text, { color: getTextColor() }, textStyle]}
+            >
+              {title}
+            </Typography>
             {endIcon && <View style={styles.iconContainer}>{endIcon}</View>}
           </>
         )}
@@ -113,7 +122,6 @@ const styles = StyleSheet.create({
     marginRight:8
   },
   text: {
-    fontFamily: theme.typography.fontFamily.geist,
     fontSize: theme.typography.variants.textMd.fontSize,
     fontWeight: '600',
   },

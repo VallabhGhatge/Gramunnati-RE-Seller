@@ -23,7 +23,7 @@ const StoreOverviewSection: React.FC<StoreOverviewSectionProps> = ({
     <View style={{ flex: 1, backgroundColor: 'white', borderTopLeftRadius: 12, borderTopRightRadius: 12, bottom:12 }}>
       {/* Section Header */}
       <View style={{ paddingHorizontal: 20, paddingVertical: 24 }}>
-        <Typography variant="textSm" style={styles.title}>{t('home.storeOverview')}</Typography>
+        <Typography variant="textSm" fontFamily="plusJakarta" style={styles.title}>{t('home.storeOverview')}</Typography>
       </View>
 
       {/* Cards */}
@@ -53,7 +53,7 @@ const styles = StyleSheet.create({
   },
   title: {
     color: theme.colors.gray[900],
-    fontWeight: 800
+    fontWeight: 600
   },
   revenue: {
     color: 'white',

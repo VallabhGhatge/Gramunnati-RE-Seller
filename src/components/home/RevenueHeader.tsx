@@ -30,8 +30,8 @@ const RevenueHeader: React.FC<RevenueHeaderProps> = ({
       <View style={{display:'flex', flexDirection:'row', justifyContent:'space-between', alignItems:'center'}}>
        {/* Total Revenue */}
         <View style={{ }}>
-          <Typography variant="textSm" style={styles.title}>{t('home.totalRevenue')}</Typography>
-          <Typography variant="displayMd" style={styles.revenue}>{`₹ ${totalRevenue.toLocaleString()}`}</Typography>
+          <Typography variant="textMd" fontFamily="plusJakarta" style={styles.title}>{t('home.totalRevenue')}</Typography>
+          <Typography variant="displayMd" fontFamily="plusJakarta" style={styles.revenue}>{`₹ ${totalRevenue.toLocaleString()}`}</Typography>
         </View>
 
         {/* Period Selector */}
@@ -45,8 +45,7 @@ const RevenueHeader: React.FC<RevenueHeaderProps> = ({
               paddingHorizontal: 12,
               paddingVertical: 6,
               borderRadius: 20,
-              minWidth: 80,
-              maxWidth: 120,
+              maxWidth:120,
             }}
           >
             <Typography 
@@ -73,9 +72,11 @@ const styles = StyleSheet.create({
       marginBottom: 20,
     },
     title: {
-      color:'white'
+      color:'white',
+      fontWeight:300
     },
     revenue:{
       color:'white',
+      fontWeight:800
     }
 })

@@ -1,8 +1,9 @@
 const typography = {
   fontFamily: {
-    geist: 'Geist',
-    plusJakarta: 'PlusJakartaSans',
+    geist: 'Geist-Regular', // Custom Geist font
+    plusJakarta: 'PlusJakartaSans-Regular', // Custom Plus Jakarta Sans font
   },
+  defaultFontFamily: 'geist', // Set geist as default
   variants: {
     display2xl: {
       fontSize: 72,

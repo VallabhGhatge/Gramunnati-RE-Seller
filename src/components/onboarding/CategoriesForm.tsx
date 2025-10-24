@@ -297,8 +297,7 @@ const CategoriesForm: React.FC = () => {
                   variant='outline'
                   title={t('categories.addAdditionalDocument')}
                   onPress={() => handleAdditionalDocument(categoryDoc.category)}
-                  >
-                  </Button>
+                  />
               </View>
             )}
           </View>

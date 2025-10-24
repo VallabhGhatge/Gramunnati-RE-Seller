@@ -19,14 +19,21 @@ const allowedFontWeights = [
 
 const Typography: React.FC<TypographyProps> = ({
   variant = 'textMd',
-  fontFamily = 'geist',
+  fontFamily = theme.typography.defaultFontFamily,
   style,
   children,
   onPress,
   ...rest
 }) => {
   const variantStyle = theme.typography.variants[variant] || {};
-  const family = theme.typography.fontFamily[fontFamily] || theme.typography.fontFamily.geist;
+  
+  // Helper function to get font family with fallback
+  const getFontFamily = (fontKey: keyof typeof theme.typography.fontFamily) => {
+    const font = theme.typography.fontFamily[fontKey];
+    return font || 'System'; // fallback to System font
+  };
+  
+  const family = getFontFamily(fontFamily as keyof typeof theme.typography.fontFamily);
   let fontWeight: TextStyle['fontWeight'] = 'normal';
   if (
     typeof variantStyle.fontWeight === 'string' &&
