@@ -203,6 +203,7 @@ export interface Offer {
 }
 
 export interface CreateOfferRequest {
+  offerId?: number;
   productId: number;
   variantId: number;
   originalPrice: number;
@@ -849,19 +850,19 @@ export const productApi = createApi({
       },
     }),
 
-    toggleOfferStatus: builder.mutation<CreateOfferResponse, { offerId: number; isEnabled: boolean }>({
-      query: ({ offerId, isEnabled }) => {
+    toggleOfferStatus: builder.mutation<CreateOfferResponse, { offerId: number; isActive: boolean }>({
+      query: ({ offerId, isActive }) => {
         const request = {
           md: getBaseRequest(),
           r: {
-            isEnabled,
+            isActive,
           },
         };
         
         console.log('🔵 Toggle Offer Status Request:', JSON.stringify(request, null, 2));
         
         return {
-          url: `/offer/${offerId}`,
+          url: `/offer/${offerId}/toggle-status`,
           method: 'PATCH',
           body: request,
           headers: {

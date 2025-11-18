@@ -12,6 +12,7 @@ interface OtherSellerProductCardProps {
   totalVariants: number;
   image?: string;
   onCopyListing: () => void;
+  onImagePress?: () => void;
 }
 
 const OtherSellerProductCard: React.FC<OtherSellerProductCardProps> = ({
@@ -21,13 +22,19 @@ const OtherSellerProductCard: React.FC<OtherSellerProductCardProps> = ({
   totalVariants,
   image,
   onCopyListing,
+  onImagePress,
 }) => {
   const { t } = useTranslation();
 
   return (
     <View style={styles.card}>
       {/* Left Section - Product Image */}
-      <View style={styles.imageContainer}>
+      <TouchableOpacity
+        style={styles.imageContainer}
+        onPress={onImagePress}
+        activeOpacity={0.8}
+        disabled={!image}
+      >
         {image ? (
           <Image source={{ uri: image }} style={styles.image} resizeMode="cover" />
         ) : (
@@ -37,7 +44,7 @@ const OtherSellerProductCard: React.FC<OtherSellerProductCardProps> = ({
             </Typography>
           </View>
         )}
-      </View>
+      </TouchableOpacity>
 
       {/* Right Section - Product Details */}
       <View style={styles.content}>

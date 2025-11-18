@@ -35,16 +35,15 @@ const ShopDetailsScreen = () => {
         return;
       }
 
-      await saveShopAddress({
-        r: {
-          shopName: shopName.trim(),
-          addressLine1: shopAddress.trim(),
-          village: village.trim(),
-          pinCode: pinCode.trim(),
-          state: state.trim(),
-          district: district.trim(),
-        }
-      }).unwrap();
+      const formData = new FormData();
+      formData.append('shopName', shopName.trim());
+      formData.append('addressLine1', shopAddress.trim());
+      formData.append('village', village.trim());
+      formData.append('pinCode', pinCode.trim());
+      formData.append('state', state.trim());
+      formData.append('district', district.trim());
+
+      await saveShopAddress(formData).unwrap();
 
       // Refetch user data to get updated information
       await refetch();

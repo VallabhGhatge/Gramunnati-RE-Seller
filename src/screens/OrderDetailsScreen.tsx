@@ -81,11 +81,27 @@ const OrderDetailsScreen = () => {
               <Typography variant='textSm' style={{ fontWeight: 300, color: theme.colors.gray[900] }}>Delivery by {new Date(order.estimatedDelivery?.date).toDateString()}</Typography>
               <Typography variant='textSm' style={{ fontWeight: 400, color: theme.colors.gray[500] }}>{`${order.estimatedDelivery?.address?.line1 || ''} ${order.estimatedDelivery?.address?.city || ''} ${order.estimatedDelivery?.address?.state || ''} ${order.estimatedDelivery?.address?.postalCode || ''}`.trim()}</Typography>
             </View>
+            <Divider />
+
+            <View style={{ display: 'flex', flexDirection: 'column', justifyContent: 'flex-start' }}>
+              <Typography variant='textMd' style={{ fontWeight: 700, marginBottom: 8 }}>Pickup Address</Typography>
+              <Typography variant='textSm' style={{ fontWeight: 400, color: theme.colors.gray[500] }}>
+                {[
+                  order.pickupAddress?.line1,
+                  order.pickupAddress?.line2,
+                  order.pickupAddress?.city,
+                  order.pickupAddress?.state,
+                  order.pickupAddress?.postalCode,
+                  order.pickupAddress?.country
+                ].filter(Boolean).join(', ')}
+              </Typography>
+            </View>
+            <Divider />
 
             <View style={{ display: 'flex', flexDirection: 'column', justifyContent: 'flex-start' }}>
               <Typography variant='textMd' style={{ fontWeight: 700, marginBottom: 8 }}>Order Status</Typography>
               {order.status?.history?.map((h: any, idx: number) => (
-                <Typography variant='textSm' style={{ fontWeight: 300, color: theme.colors.gray[900] }}>Delivery by {`${h.status}  ${new Date(h.updatedAt).toDateString()}`}</Typography>
+                <Typography variant='textSm' style={{ fontWeight: 300, color: theme.colors.gray[900] }}>{`${h.status}  ${new Date(h.updatedAt).toDateString()}`}</Typography>
               ))}
             </View>
           </View>
@@ -113,6 +129,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF'
   },
   label: {
+    fontWeight:800
   },
   row1: {
     display: 'flex',

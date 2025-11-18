@@ -70,8 +70,7 @@ const OfferManagementScreen = () => {
   };
 
   const handleToggleOfferStatus = async (offer: Offer) => {
-    const newStatus = !offer.isEnabled;
-    const actionText = newStatus ? 'Activate' : 'Deactivate';
+    const newStatus = !offer.isActive;
     
     Alert.alert(
       newStatus ? t('profile.activateOffer') : t('profile.deactivateOffer'),
@@ -87,7 +86,7 @@ const OfferManagementScreen = () => {
             try {
               await toggleOfferStatus({
                 offerId: offer.id,
-                isEnabled: newStatus,
+                isActive: newStatus,
               }).unwrap();
               
               Alert.alert(t('profile.success'), newStatus ? t('profile.offerActivatedSuccessfully') : t('profile.offerDeactivatedSuccessfully'));
@@ -119,7 +118,7 @@ const OfferManagementScreen = () => {
   };
 
   const renderOfferCard = ({ item }: { item: Offer }) => {
-    const isActive = item.isEnabled;
+    const isActive = item.isActive;
     const startDate = item.startAt;
     const endDate = item.endAt;
 

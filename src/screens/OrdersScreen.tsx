@@ -45,7 +45,7 @@ const OrdersScreen = () => {
         status={badge}
         title={`Order ID: #${item.orderId.replace(/^.*-(\\d+)$/, '$1')}`}
         subtitle={new Date(item.orderDate).toLocaleString()}
-        onPress={() => navigation.navigate('OrderDetails', { orderId: item.orderId })}
+        onPress={() => navigation.navigate('OrderDetails', { orderId: item.id })}
       />
     );
   };

@@ -96,10 +96,11 @@ const LoginScreen = () => {
             </View>
 
             <Button
+              // disabled
               title={t('auth.signupWithGoogle')}
               onPress={() => {/* handle Google sign in */ }}
               variant='outline'
-              startIcon={<Image source={require('../../assets/icons/google.png')} style={{ width: 24, height: 24 }} />}
+              startIcon={<Image source={require('../../assets/icons/google.png')} style={{ width: 24, height: 24}} />}
             />
           </View>
         </View>

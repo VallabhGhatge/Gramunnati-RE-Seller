@@ -88,6 +88,16 @@ const ShopTimingsScreen = () => {
     });
   };
 
+  const selectAllDays = () => {
+    setDayTimings(prev => prev.map(day => ({ ...day, isEnabled: true })));
+  };
+
+  const clearAllDays = () => {
+    setDayTimings(prev => prev.map(day => ({ ...day, isEnabled: false })));
+  };
+
+  const hasSelectedDays = dayTimings.some(day => day.isEnabled);
+
   const formatTime = (date: Date) => {
     return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
   };
@@ -159,9 +169,20 @@ const ShopTimingsScreen = () => {
       </View>
 
       <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
-        <Typography variant="textSm" style={styles.question}>
-          {t('profile.whichDaysIsYourShopOpen')}
-        </Typography>
+        <View style={styles.questionRow}>
+          <Typography variant="textSm" style={styles.question}>
+            {t('profile.whichDaysIsYourShopOpen')}
+          </Typography>
+          <TouchableOpacity
+            onPress={hasSelectedDays ? clearAllDays : selectAllDays}
+            style={styles.selectAllButton}
+            activeOpacity={0.7}
+          >
+            <Typography variant="textSm" style={styles.selectAllText}>
+              {hasSelectedDays ? t('profile.clearAll') : t('profile.selectAll')}
+            </Typography>
+          </TouchableOpacity>
+        </View>
         
         {displayDays.map((day, idx) => (
           <View key={day} style={styles.dayContainer}>
@@ -312,10 +333,28 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingTop: 20,
   },
+  questionRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 16,
+  },
   question: {
     color: theme.colors.gray[700],
     fontWeight: '500',
-    marginBottom: 16,
+    flex: 1,
+  },
+  selectAllButton: {
+    paddingVertical: 8,
+    paddingHorizontal: 16,
+    borderRadius: 8,
+    backgroundColor: theme.colors.primary[50],
+    borderWidth: 1,
+    borderColor: theme.colors.primary[200],
+  },
+  selectAllText: {
+    color: theme.colors.primary[600],
+    fontWeight: '600',
   },
   checkbox: {
     marginTop: 4,

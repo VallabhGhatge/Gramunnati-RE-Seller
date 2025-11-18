@@ -74,6 +74,111 @@ const CreateOfferScreen = () => {
     }
   }, [selectedVariant]);
 
+  // Get today's date at start of day for minimum date validation
+  const getTodayStart = () => {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    return today;
+  };
+
+  // Get minimum date for end date picker (start date or today, whichever is later)
+  const getEndDateMinimum = () => {
+    const today = getTodayStart();
+    if (startDate) {
+      const start = new Date(startDate);
+      start.setHours(0, 0, 0, 0);
+      return start > today ? start : today;
+    }
+    return today;
+  };
+
+  // Validate and handle start date selection
+  const handleStartDateConfirm = (date: Date) => {
+    setShowStartDatePicker(false);
+    const today = getTodayStart();
+    const selectedDate = new Date(date);
+    selectedDate.setHours(0, 0, 0, 0);
+
+    if (selectedDate < today) {
+      Alert.alert(t('profile.error'), 'Start date must be today or a future date');
+      return;
+    }
+
+    setStartDate(date);
+
+    // If end date is set and is before the new start date, reset end date
+    if (endDate) {
+      const end = new Date(endDate);
+      end.setHours(0, 0, 0, 0);
+      if (end < selectedDate) {
+        setEndDate(null);
+        setEndTime(null);
+        Alert.alert(t('profile.error'), 'End date has been reset as it was before the new start date');
+      }
+    }
+  };
+
+  // Validate and handle end date selection
+  const handleEndDateConfirm = (date: Date) => {
+    setShowEndDatePicker(false);
+    const minDate = getEndDateMinimum();
+    const selectedDate = new Date(date);
+    selectedDate.setHours(0, 0, 0, 0);
+
+    if (selectedDate < minDate) {
+      Alert.alert(
+        t('profile.error'),
+        startDate
+          ? 'End date must be greater than or equal to start date'
+          : 'End date must be today or a future date'
+      );
+      return;
+    }
+
+    setEndDate(date);
+  };
+
+  // Validate start time if start date is today
+  const handleStartTimeConfirm = (time: Date) => {
+    setShowStartTimePicker(false);
+    if (startDate) {
+      const today = new Date();
+      const start = new Date(startDate);
+      start.setHours(0, 0, 0, 0);
+      today.setHours(0, 0, 0, 0);
+
+      // If start date is today, time must be in the future
+      if (start.getTime() === today.getTime()) {
+        const now = new Date();
+        const selectedTime = new Date(time);
+        selectedTime.setFullYear(now.getFullYear(), now.getMonth(), now.getDate());
+
+        if (selectedTime <= now) {
+          Alert.alert(t('profile.error'), 'Start time must be in the future when start date is today');
+          return;
+        }
+      }
+    }
+
+    setStartTime(time);
+  };
+
+  // Validate end time based on start date/time
+  const handleEndTimeConfirm = (time: Date) => {
+    setShowEndTimePicker(false);
+    if (startDate && startTime && endDate) {
+      const startDateTime = formatDateTimeForAPI(startDate, startTime);
+      const endDateTime = formatDateTimeForAPI(endDate, time);
+
+      if (new Date(startDateTime) >= new Date(endDateTime)) {
+        Alert.alert(t('profile.error'), 'End date and time must be after start date and time');
+        return;
+      }
+    }
+
+    setEndTime(time);
+  };
+
   const handleBack = () => {
     navigation.goBack();
   };
@@ -109,6 +214,34 @@ const CreateOfferScreen = () => {
 
       if (parseFloat(discountValue) < 0 || parseFloat(discountValue) > 100) {
         Alert.alert(t('profile.error'), t('profile.discountMustBeBetweenZeroAndHundred'));
+        return;
+      }
+
+      // Validate start date is not in the past
+      const today = getTodayStart();
+      const start = new Date(startDate);
+      start.setHours(0, 0, 0, 0);
+      if (start < today) {
+        Alert.alert(t('profile.error'), 'Start date must be today or a future date');
+        return;
+      }
+
+      // If start date is today, validate start time is in the future
+      if (start.getTime() === today.getTime()) {
+        const now = new Date();
+        const startDateTime = new Date(startDate);
+        startDateTime.setHours(startTime.getHours(), startTime.getMinutes(), 0, 0);
+        if (startDateTime <= now) {
+          Alert.alert(t('profile.error'), 'Start date and time must be in the future');
+          return;
+        }
+      }
+
+      // Validate end date is >= start date
+      const end = new Date(endDate);
+      end.setHours(0, 0, 0, 0);
+      if (end < start) {
+        Alert.alert(t('profile.error'), 'End date must be greater than or equal to start date');
         return;
       }
 
@@ -353,10 +486,8 @@ const CreateOfferScreen = () => {
         open={showStartDatePicker}
         date={startDate || new Date()}
         mode="date"
-        onConfirm={(date) => {
-          setShowStartDatePicker(false);
-          setStartDate(date);
-        }}
+        minimumDate={getTodayStart()}
+        onConfirm={handleStartDateConfirm}
         onCancel={() => setShowStartDatePicker(false)}
       />
 
@@ -365,22 +496,17 @@ const CreateOfferScreen = () => {
         open={showStartTimePicker}
         date={startTime || new Date()}
         mode="time"
-        onConfirm={(time) => {
-          setShowStartTimePicker(false);
-          setStartTime(time);
-        }}
+        onConfirm={handleStartTimeConfirm}
         onCancel={() => setShowStartTimePicker(false)}
       />
 
       <DatePicker
         modal
         open={showEndDatePicker}
-        date={endDate || new Date()}
+        date={endDate || getEndDateMinimum()}
         mode="date"
-        onConfirm={(date) => {
-          setShowEndDatePicker(false);
-          setEndDate(date);
-        }}
+        minimumDate={getEndDateMinimum()}
+        onConfirm={handleEndDateConfirm}
         onCancel={() => setShowEndDatePicker(false)}
       />
 
@@ -389,10 +515,7 @@ const CreateOfferScreen = () => {
         open={showEndTimePicker}
         date={endTime || new Date()}
         mode="time"
-        onConfirm={(time) => {
-          setShowEndTimePicker(false);
-          setEndTime(time);
-        }}
+        onConfirm={handleEndTimeConfirm}
         onCancel={() => setShowEndTimePicker(false)}
       />
     </SafeAreaView>

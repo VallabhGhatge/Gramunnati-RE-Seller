@@ -5,6 +5,7 @@ import Logo1 from '../../assets/icons/Logo1'
 import Typography from '../ui/Typography'
 import Input from '../ui/Input'
 import Button from '../ui/Button'
+import FileUpload from '../ui/FileUpload'
 import theme from '../../theme'
 import { useTranslation } from 'react-i18next'
 import { useSaveShopAddressMutation, useCheckPincodeServiceabilityQuery, useGetPincodeDetailsQuery } from '../../redux/apis/onboarding.api'
@@ -20,6 +21,8 @@ function ProductShopDetailForm() {
     const [districtOptions, setDistrictOptions] = useState<DistrictOption[]>([])
     const [pinCode, setPinCode] = useState('')
     const [pincodeError, setPincodeError] = useState('')
+    const [shopActLicenseFile, setShopActLicenseFile] = useState<any[] | null>(null)
+    const [shopActLicenseUploadProgress, setShopActLicenseUploadProgress] = useState(0)
     const [errors, setErrors] = useState({
         shopName: '',
         addressLine1: '',
@@ -131,6 +134,25 @@ function ProductShopDetailForm() {
         setErrors(prev => ({ ...prev, [field]: validateField(field, value) }))
     }
 
+    const handleShopActLicenseSelect = (files: any[]) => {
+        setShopActLicenseFile(files);
+        setShopActLicenseUploadProgress(0);
+        const interval = setInterval(() => {
+            setShopActLicenseUploadProgress((prev) => {
+                if (prev >= 100) {
+                    clearInterval(interval);
+                    return 100;
+                }
+                return prev + 10;
+            });
+        }, 500);
+    };
+
+    const handleShopActLicenseDelete = () => {
+        setShopActLicenseFile(null);
+        setShopActLicenseUploadProgress(0);
+    };
+
     const handleSubmit = async () => {
         const newErrors = {
             shopName: validateField('shopName', shopName),
@@ -145,16 +167,28 @@ function ProductShopDetailForm() {
             return
         }
         try {
-            await saveShopAddress({
-                r: {
-                    shopName,
-                    addressLine1,
-                    village,
-                    state,
-                    district,
-                    pinCode,
-                }
-            }).unwrap()
+            const formData = new FormData();
+            formData.append('shopName', shopName);
+            formData.append('addressLine1', addressLine1);
+            formData.append('village', village);
+            formData.append('state', state);
+            formData.append('district', district);
+            formData.append('pinCode', pinCode);
+
+            // Add shopAct license files if provided
+            if (shopActLicenseFile && shopActLicenseFile.length > 0) {
+                shopActLicenseFile.forEach((file) => {
+                    const fileExtension = file.type === 'application/pdf' ? '.pdf' : 
+                                         file.type?.includes('image') ? (file.type.includes('jpeg') || file.type.includes('jpg') ? '.jpg' : '.png') : '.pdf';
+                    formData.append('files', {
+                        uri: file.uri,
+                        type: file.type || 'application/pdf',
+                        name: `shop_act_license${fileExtension}`,
+                    });
+                });
+            }
+
+            await saveShopAddress(formData).unwrap()
         } catch (error) {
             console.error('Failed to save shop address:', error)
         }
@@ -247,7 +281,7 @@ function ProductShopDetailForm() {
                     style={styles.input}
                     onBlur={() => handleBlur('state', state)}
                     error={errors.state}
-                    disabled={isLoadingPincode}
+                    disabled={true}
                 />
 
                 <Typography variant="textSm" style={styles.label}>{t('District')}</Typography>
@@ -260,10 +294,18 @@ function ProductShopDetailForm() {
                     style={styles.input}
                     onBlur={() => handleBlur('district', district)}
                     error={errors.district}
-                    disabled={isLoadingPincode}
+                    disabled={true}
                 />
 
-                
+                <Typography variant="textSm" style={styles.label}>{t('Shop Act License')}</Typography>
+                <FileUpload
+                    onFileSelect={handleShopActLicenseSelect}
+                    maxSize={10}
+                    uploadProgress={shopActLicenseUploadProgress}
+                    selectedFile={shopActLicenseFile}
+                    onFileDelete={handleShopActLicenseDelete}
+                    allowedTypes={['application/pdf', 'image/jpeg', 'image/jpg', 'image/png']}
+                />
                 
                 <View style={styles.buttonContainer}>
                     <Button

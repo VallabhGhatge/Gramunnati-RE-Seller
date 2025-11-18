@@ -144,6 +144,59 @@ export const sellerApi = createApi({
         };
       },
     }),
+
+    // Enquiries count
+    getEnquiriesCount: builder.query<
+      { md: any; r: { data: { totalEnquiries: number } }; s: { s: boolean; m: string; c: number } },
+      { filter?: RevenueFilter }
+    >({
+      query: ({ filter = 'CURRENT_MONTH' }) => {
+        const url = `/enquiries/count?filter=${filter}`;
+        console.log('🔵 Get Enquiries Count Request:', url);
+        return {
+          url,
+          method: 'GET',
+          headers: {
+            'accept': '*/*',
+          },
+        };
+      },
+    }),
+
+    // Activate/Deactivate all products
+    activateToggleAll: builder.mutation<
+      { md: any; r: any; s: { s: boolean; m: string; c: number } },
+      { isActive: boolean }
+    >({
+      query: ({ isActive }) => {
+        const url = `/product/activate-toggle`;
+        console.log('🔵 Activate Toggle All Request:', url, { isActive });
+        return {
+          url,
+          method: 'POST',
+          headers: {
+            'accept': '*/*',
+            'Content-Type': 'application/json',
+          },
+          body: {
+            md: {
+              trackingId: Date.now().toString(),
+            },
+            r: {
+              isActive,
+            },
+          },
+        };
+      },
+      async onQueryStarted(_, { queryFulfilled }) {
+        try {
+          const { data } = await queryFulfilled;
+          console.log('✅ Activate Toggle All Response:', JSON.stringify(data, null, 2));
+        } catch (error) {
+          console.error('❌ Activate Toggle All Error:', error);
+        }
+      },
+    }),
   }),
 });
 
@@ -155,5 +208,7 @@ export const {
   useGetOrdersListQuery,
   useLazyGetOrdersListQuery,
   useGetOrderByIdQuery,
+  useGetEnquiriesCountQuery,
+  useActivateToggleAllMutation,
 } = sellerApi;
 

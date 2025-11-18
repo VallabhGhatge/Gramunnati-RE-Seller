@@ -84,6 +84,10 @@ const CategoriesForm: React.FC = () => {
     if (!file || file.length === 0) return;
 
     try {
+      const fileExtension = file[0].type === 'application/pdf' ? '.pdf' : 
+                           file[0].type?.includes('image') ? (file[0].type.includes('jpeg') || file[0].type.includes('jpg') ? '.jpg' : '.png') : '.pdf';
+      const standardizedFileName = `${category.toLowerCase()}_government_certificate${fileExtension}`;
+      
       const formData = new FormData();
       formData.append('name', `${category} Certificate`);
       formData.append('type', 'GOVERNMENT_CERTIFICATE');
@@ -91,7 +95,7 @@ const CategoriesForm: React.FC = () => {
       formData.append('file', {
         uri: file[0].uri,
         type: file[0].type || 'application/pdf',
-        name: file[0].name || 'certificate.pdf',
+        name: standardizedFileName,
       } as any);
 
       const response = await uploadCertificate(formData).unwrap();
@@ -134,6 +138,10 @@ const CategoriesForm: React.FC = () => {
     if (!file || file.length === 0) return;
 
     try {
+      const fileExtension = file[0].type === 'application/pdf' ? '.pdf' : 
+                           file[0].type?.includes('image') ? (file[0].type.includes('jpeg') || file[0].type.includes('jpg') ? '.jpg' : '.png') : '.pdf';
+      const standardizedFileName = documentName.toLowerCase().replace(/\s+/g, '_').replace(/[^a-z0-9_]/g, '') + fileExtension;
+      
       const formData = new FormData();
       formData.append('name', documentName);
       formData.append('type', 'PRODUCT_CERTIFICATE');
@@ -141,7 +149,7 @@ const CategoriesForm: React.FC = () => {
       formData.append('file', {
         uri: file[0].uri,
         type: file[0].type || 'application/pdf',
-        name: file[0].name || 'document.pdf',
+        name: standardizedFileName,
       } as any);
 
       const response = await uploadCertificate(formData).unwrap();

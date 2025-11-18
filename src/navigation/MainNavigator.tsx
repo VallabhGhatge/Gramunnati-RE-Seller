@@ -7,6 +7,7 @@ import OrdersScreen from '../screens/OrdersScreen';
 import WeatherScreen from '../screens/WeatherScreen';
 import BagScreen from '../screens/BagScreen';
 import ProfileScreen from '../screens/ProfileScreen';
+import EnquiriesScreen from '../screens/EnquiriesScreen';
 import theme from '../theme';
 import LinearGradient from 'react-native-linear-gradient';
 import Typography from '../components/ui/Typography';
@@ -16,8 +17,10 @@ import BagIcon from '../components/icons/BagIcon';
 import ProfileIcon from '../components/icons/ProfileIcon';
 import ProductsIcon from '../components/icons/ProductsIcon';
 import PaymentsIcon from '../components/icons/PaymentsIcon';
+import EnquiriesIcon from '../components/icons/EnquiriesIcon';
 import Productscreen from '../screens/Productscreen';
 import PaymentScreen from '../screens/PaymentScreen';
+import { useGetMe } from '../hooks/useGetMe';
 // If you haven't installed these, run: npm install react-native-vector-icons
 // import Ionicons from 'react-native-vector-icons/Ionicons';
 // import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
@@ -50,6 +53,9 @@ function CustomTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
             break;
           case 'Profile':
             label = t('tabs.profile');
+            break;
+          case 'Enquiries':
+            label = t('tabs.enquiries');
             break;
           default:
             label = typeof options.tabBarLabel === 'string'
@@ -106,6 +112,8 @@ function CustomTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
           icon = <PaymentsIcon active={isFocused} />;
         } else if (route.name === 'Profile') {
           icon = <ProfileIcon active={isFocused} />;
+        } else if (route.name === 'Enquiries') {
+          icon = <EnquiriesIcon active={isFocused} />;
         }
 
         return (
@@ -129,6 +137,9 @@ function CustomTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
 
 function MainNavigator() {
   const { t } = useTranslation();
+  const { userData } = useGetMe();
+  const sellerType = userData?.shopDetails?.sellerType;
+  const isServiceSeller = sellerType === 'SERVICE';
   
   return (
     <Tab.Navigator
@@ -137,10 +148,19 @@ function MainNavigator() {
       screenOptions={{ headerShown: false }}
     >
       <Tab.Screen name="Home" component={HomeScreen} options={{ tabBarLabel: t('tabs.home') }} />
-      <Tab.Screen name="Products" component={Productscreen} options={{ tabBarLabel: t('tabs.products') }} />
-      <Tab.Screen name="Orders" component={OrdersScreen} options={{ tabBarLabel: t('tabs.orders') }} />
-      <Tab.Screen name="Payments" component={PaymentScreen} options={{ tabBarLabel: t('tabs.payments') }} />
-      <Tab.Screen name="Profile" component={ProfileScreen} options={{ tabBarLabel: t('tabs.profile') }} />
+      {isServiceSeller ? (
+        <>
+          <Tab.Screen name="Enquiries" component={EnquiriesScreen} options={{ tabBarLabel: t('tabs.enquiries') }} />
+          <Tab.Screen name="Profile" component={ProfileScreen} options={{ tabBarLabel: t('tabs.profile') }} />
+        </>
+      ) : (
+        <>
+          <Tab.Screen name="Products" component={Productscreen} options={{ tabBarLabel: t('tabs.products') }} />
+          <Tab.Screen name="Orders" component={OrdersScreen} options={{ tabBarLabel: t('tabs.orders') }} />
+          <Tab.Screen name="Payments" component={PaymentScreen} options={{ tabBarLabel: t('tabs.payments') }} />
+          <Tab.Screen name="Profile" component={ProfileScreen} options={{ tabBarLabel: t('tabs.profile') }} />
+        </>
+      )}
     </Tab.Navigator>
   );
 }
@@ -172,6 +192,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: '#7A7A7A',
     marginTop: 2,
+    fontWeight:'400'
   },
   focusedLabel: {
     color: '#183D1B',

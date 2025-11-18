@@ -3,9 +3,11 @@ import { useGetMeQuery } from '../redux/apis/auth.api';
 import { useAppDispatch } from '../redux/hooks';
 import { setUserData } from '../redux/slices/authSlice';
 
-export const useGetMe = () => {
+export const useGetMe = (skip?: boolean) => {
   const dispatch = useAppDispatch();
-  const { data, error, isLoading, refetch } = useGetMeQuery();
+  const { data, error, isLoading, refetch } = useGetMeQuery(undefined, {
+    skip: skip !== undefined ? skip : false,
+  });
 
   useEffect(() => {
     if (data?.r?.data) {

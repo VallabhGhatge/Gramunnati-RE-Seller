@@ -31,9 +31,6 @@ export const AuthProvider: React.FC<{children: ReactNode}> = ({children}) => {
     removeStoredValue: removeAccessToken,
   } = useMMKVStorage<string | null>('accessToken', null);
 
-  // Get user data when authenticated
-  const { userData, isLoading: isLoadingUser } = useGetMe();
-
   const {
     setStoredValue: setRefreshToken,
     removeStoredValue: removeRefreshToken,
@@ -66,16 +63,33 @@ export const AuthProvider: React.FC<{children: ReactNode}> = ({children}) => {
   const isAuthenticated = Boolean(storedIsAuthenticated);
   const onboardingCompleted = Boolean(storedonboardingCompleted);
 
+  // Get user data when authenticated - skip if not authenticated
+  const { userData, isLoading: isLoadingUser, refetch: refetchUserData } = useGetMe(!isAuthenticated);
+
   useEffect(() => {
     setIsAuthenticated(!!accessToken);
   }, [accessToken, setIsAuthenticated]);
 
+  // Refetch user data when authentication state changes to true
+  useEffect(() => {
+    if (isAuthenticated && accessToken) {
+      console.log('🔄 User authenticated, fetching user data...');
+      // Small delay to ensure token is set in storage and available for API calls
+      const timer = setTimeout(() => {
+        refetchUserData();
+      }, 100);
+      return () => clearTimeout(timer);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isAuthenticated, accessToken]);
+
   // ✅ Login function: Stores user + tokens
   const login = async (tokens: StorageToken) => {
     const {accessToken, refreshToken} = tokens;
-   await setAccessToken(accessToken);
-   await setRefreshToken(refreshToken ? refreshToken : '');
-   await setIsAuthenticated(true);
+    await setAccessToken(accessToken);
+    await setRefreshToken(refreshToken ? refreshToken : '');
+    await setIsAuthenticated(true);
+    // getMe will be automatically called via the useEffect above
   };
 
   const setupFCMToken = async(token: string) => {

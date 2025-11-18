@@ -22,8 +22,7 @@ const HelpAndSupportScreen = () => {
   };
 
   const handleViewDetails = (complaint: Complaint) => {
-    // TODO: Navigate to complaint details screen
-    console.log('View details for complaint:', complaint.ticketId);
+    NavigationService.navigate('ComplaintDetails', { complaint });
   };
 
   const getStatusColor = (status: string) => {

@@ -65,6 +65,16 @@ function ProductShopTiming({ sellerType }: ProductShopTimingProps) {
         });
     };
 
+    const selectAllDays = () => {
+        setDayTimings(prev => prev.map(day => ({ ...day, isEnabled: true })));
+    };
+
+    const clearAllDays = () => {
+        setDayTimings(prev => prev.map(day => ({ ...day, isEnabled: false })));
+    };
+
+    const hasSelectedDays = dayTimings.some(day => day.isEnabled);
+
     const formatTime = (date: Date) => {
         return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
     };
@@ -144,7 +154,19 @@ function ProductShopTiming({ sellerType }: ProductShopTimingProps) {
                     {sellerType === 'PRODUCT' ? t('Tell us when your shop is open  so farmers know the best time to reach you or place orders.') : t('Farmers will book appointments during these hours')}
                 </Typography>
 
-                <Typography variant="textSm" style={styles.label}>{sellerType === 'PRODUCT' ? t('Which days is your shop open?') : t('Which days is your clinic open?')}</Typography>
+                
+                <View style={styles.labelRow}>
+                    <Typography variant="textSm" style={styles.label}>{sellerType === 'PRODUCT' ? t('Which days is your shop open?') : t('Which days is your clinic open?')}</Typography>
+                    <TouchableOpacity
+                        onPress={hasSelectedDays ? clearAllDays : selectAllDays}
+                        style={styles.selectAllButton}
+                        activeOpacity={0.7}
+                    >
+                        <Typography variant="textSm" style={styles.selectAllText}>
+                            {hasSelectedDays ? t('profile.clearAll') : t('profile.selectAll')}
+                        </Typography>
+                    </TouchableOpacity>
+                </View>
                 
                 {displayDays.map((day, idx) => (
                     <View key={day} style={styles.dayContainer}>
@@ -287,11 +309,29 @@ const styles = StyleSheet.create({
         marginBottom: 12,
         fontWeight: '500',
     },
+    labelRow: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        marginBottom: 4,
+        marginTop: 12,
+    },
     label: {
         color: theme.colors.gray[700],
         fontWeight: '500',
-        marginBottom: 4,
-        marginTop: 12,
+        flex: 1,
+    },
+    selectAllButton: {
+        paddingVertical: 8,
+        paddingHorizontal: 16,
+        borderRadius: 8,
+        backgroundColor: theme.colors.primary[50],
+        borderWidth: 1,
+        borderColor: theme.colors.primary[200],
+    },
+    selectAllText: {
+        color: theme.colors.primary[600],
+        fontWeight: '600',
     },
     bold: {
         fontWeight: 'bold',

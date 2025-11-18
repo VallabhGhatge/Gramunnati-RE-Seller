@@ -21,6 +21,7 @@ interface EnhancedFileUploadProps {
   selectedFiles?: DocumentFile[] | null;
   onFileDelete?: (index: number) => void;
   isExistingFiles?: boolean;
+  onImagePress?: () => void;
 }
 
 const { width: screenWidth } = Dimensions.get('window');
@@ -32,6 +33,7 @@ const EnhancedFileUpload: React.FC<EnhancedFileUploadProps> = ({
   selectedFiles = [],
   onFileDelete,
   isExistingFiles = false,
+  onImagePress,
 }) => {
   const [error, setError] = useState<string | null>(null);
   const [uploadProgress, setUploadProgress] = useState<{ [key: string]: number }>({});
@@ -134,7 +136,12 @@ const EnhancedFileUpload: React.FC<EnhancedFileUploadProps> = ({
 
     return (
       <View key={file.uri} style={styles.uploadedFileContainer}>
-        <View style={styles.filePreview}>
+        <TouchableOpacity 
+          style={styles.filePreview}
+          onPress={isImageFile(file) && onImagePress ? onImagePress : undefined}
+          activeOpacity={isImageFile(file) && onImagePress ? 0.8 : 1}
+          disabled={!isImageFile(file) || !onImagePress}
+        >
           {isImageFile(file) ? (
             <Image source={{ uri: file.uri }} style={styles.imagePreview} />
           ) : (
@@ -142,7 +149,7 @@ const EnhancedFileUpload: React.FC<EnhancedFileUploadProps> = ({
               <DocumentIcon size={24} color={theme.colors.gray[600]} />
             </View>
           )}
-        </View>
+        </TouchableOpacity>
         
         {!isCompleted && (
           <View style={styles.progressOverlay}>

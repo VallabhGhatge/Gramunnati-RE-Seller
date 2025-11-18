@@ -27,6 +27,8 @@ function BankDetailForm({ sellerType }: BankDetailFormProps) {
   const [bankNameError, setBankNameError] = useState<string | undefined>()
   const [cancelledChequeFile, setCancelledChequeFile] = useState<any>(null)
   const [cancelledChequeUploadProgress, setCancelledChequeUploadProgress] = useState(0)
+  const [panCardFile, setPanCardFile] = useState<any>(null)
+  const [panCardUploadProgress, setPanCardUploadProgress] = useState(0)
   const [saveBankDetails, { isLoading }] = useSaveBankDetailsMutation()
 
   // Validation functions
@@ -74,11 +76,28 @@ function BankDetailForm({ sellerType }: BankDetailFormProps) {
       formData.append('accountNo', accountNo);
       formData.append('ifsc', ifsc.toUpperCase());
       formData.append('bankName', bankName);
+      
+      // Get file extension for cancelled cheque
+      const cancelledChequeExtension = cancelledChequeFile.type === 'application/pdf' ? '.pdf' : 
+                                       cancelledChequeFile.type?.includes('image') ? (cancelledChequeFile.type.includes('jpeg') || cancelledChequeFile.type.includes('jpg') ? '.jpg' : '.png') : '.pdf';
+      
       formData.append('cancelledCheque', {
         uri: cancelledChequeFile.uri,
         type: cancelledChequeFile.type || 'application/pdf',
-        name: cancelledChequeFile.name || 'cancelled_cheque.pdf',
+        name: `cancelled_cheque${cancelledChequeExtension}`,
       });
+
+      // Add PAN card if provided (optional field)
+      if (panCardFile) {
+        const panCardExtension = panCardFile.type === 'application/pdf' ? '.pdf' : 
+                                 panCardFile.type?.includes('image') ? (panCardFile.type.includes('jpeg') || panCardFile.type.includes('jpg') ? '.jpg' : '.png') : '.pdf';
+        
+        formData.append('panCard', {
+          uri: panCardFile.uri,
+          type: panCardFile.type || 'application/pdf',
+          name: `pan_card${panCardExtension}`,
+        });
+      }
 
       await saveBankDetails({ formData, sellerType }).unwrap();
     } catch (error) {
@@ -103,6 +122,25 @@ function BankDetailForm({ sellerType }: BankDetailFormProps) {
   const handleCancelledChequeDelete = () => {
     setCancelledChequeFile(null);
     setCancelledChequeUploadProgress(0);
+  };
+
+  const handlePanCardSelect = (file: any[]) => {
+    setPanCardFile(file[0]);
+    setPanCardUploadProgress(0);
+    const interval = setInterval(() => {
+      setPanCardUploadProgress((prev) => {
+        if (prev >= 100) {
+          clearInterval(interval);
+          return 100;
+        }
+        return prev + 10;
+      });
+    }, 500);
+  };
+
+  const handlePanCardDelete = () => {
+    setPanCardFile(null);
+    setPanCardUploadProgress(0);
   };
 
   return (
@@ -197,6 +235,15 @@ function BankDetailForm({ sellerType }: BankDetailFormProps) {
           selectedFile={cancelledChequeFile ? [cancelledChequeFile] : null}
           onFileDelete={handleCancelledChequeDelete}
         />
+
+        <Typography variant="textSm" style={styles.label}>{t('PAN Card')} <Typography variant="textSm" style={styles.optionalText}>({t('Optional')})</Typography></Typography>
+        <FileUpload
+          onFileSelect={handlePanCardSelect}
+          maxSize={10}
+          uploadProgress={panCardUploadProgress}
+          selectedFile={panCardFile ? [panCardFile] : null}
+          onFileDelete={handlePanCardDelete}
+        />
         
         <View style={styles.buttonContainer}>
           <Button
@@ -248,6 +295,10 @@ const styles = StyleSheet.create({
   },
   input: {
     width: '100%',
+  },
+  optionalText: {
+    color: theme.colors.gray[500],
+    fontWeight: '400',
   },
   buttonContainer: {
     paddingVertical: 16,

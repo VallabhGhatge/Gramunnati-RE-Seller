@@ -4,13 +4,14 @@ import { useTranslation } from 'react-i18next';
 import Typography from '../components/ui/Typography';
 import Input from '../components/ui/Input';
 import Button from '../components/ui/Button';
-import FileUpload from '../components/ui/FileUpload';
+import EnhancedFileUpload from '../components/ui/EnhancedFileUpload';
 import theme from '../theme';
 import BackIcon from '../assets/icons/BackIcon';
 import DocumentIcon from '../assets/icons/DocumentIcon';
 import { NavigationService } from '../utils/NavigationService';
 import { useCreateComplaintMutation } from '../redux/apis/complaint.api';
 import { COMPLAINT_CATEGORIES, CreateComplaintRequest } from '../types/complaint.type';
+import { useGetOrdersListQuery } from '../redux/apis/seller.api';
 
 interface DocumentFile {
   name: string;
@@ -22,7 +23,13 @@ interface DocumentFile {
 const RaiseComplaintScreen = () => {
   const { t } = useTranslation();
   const [createComplaint, { isLoading }] = useCreateComplaintMutation();
-  
+
+  // Fetch orders list
+  const { data: ordersData } = useGetOrdersListQuery({ 
+    page: 1, 
+    limit: 100, // Get more orders for selection
+  });
+
   const [formData, setFormData] = useState<CreateComplaintRequest>({
     ticketCategory: '',
     orderId: '',
@@ -34,6 +41,7 @@ const RaiseComplaintScreen = () => {
 
   const [selectedFiles, setSelectedFiles] = useState<DocumentFile[] | null>(null);
   const [errors, setErrors] = useState<Partial<CreateComplaintRequest>>({});
+  const [selectedOrderId, setSelectedOrderId] = useState<string>('');
 
   const handleBack = () => {
     NavigationService.goBack();
@@ -47,14 +55,81 @@ const RaiseComplaintScreen = () => {
     }
   };
 
+  const handleOrderSelect = (orderIdValue: string) => {
+    setSelectedOrderId(orderIdValue);
+    
+    // Find the selected order from the orders list
+    const orders = ordersData?.r?.data?.data || [];
+    const selectedOrder: any = orders.find((order: any) => order.id?.toString() === orderIdValue || order.orderId === orderIdValue);
+    
+    if (selectedOrder) {
+      // Auto-populate orderId and paymentId
+      const paymentId = selectedOrder.paymentId !== undefined && selectedOrder.paymentId !== null
+        ? String(selectedOrder.paymentId)
+        : '';
+      
+      setFormData(prev => ({
+        ...prev,
+        orderId: selectedOrder.id || '',
+        paymentId: paymentId,
+      }));
+      
+      // Clear errors for these fields
+      if (errors.orderId) {
+        setErrors(prev => ({ ...prev, orderId: undefined }));
+      }
+      if (errors.paymentId) {
+        setErrors(prev => ({ ...prev, paymentId: undefined }));
+      }
+    }
+  };
+
+  // Format order options for the select dropdown
+  const orderOptions = React.useMemo(() => {
+    const orders = ordersData?.r?.data?.data || [];
+    return orders.map((order: any) => {
+      const orderNumber = order.orderId.replace(/^.*-(\d+)$/, '$1');
+      const orderDate = new Date(order.orderDate).toLocaleDateString('en-GB', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+      });
+      
+      // Get item names and count
+      const items = order.items || [];
+      const itemCount = items.length;
+      const itemNames = items
+        .map((item: any) => item.name || item.variantName || '')
+        .filter((name: string) => name.trim() !== '')
+        .join(', ');
+      
+      // Build label with order ID, item count, and item names
+      let label = `${order.orderId || `Order #${orderNumber}`} - ${orderDate}`;
+      if (itemCount > 0) {
+        label += ` (${itemCount} ${itemCount === 1 ? 'item' : 'items'}`;
+        if (itemNames) {
+          label += `: ${itemNames}`;
+        }
+        label += ')';
+      }
+      
+      return {
+        key: order.id?.toString() || "-",
+        label: label,
+        value: order.id?.toString() || "-",
+      };
+    });
+  }, [ordersData]);
+
   const handleFileSelect = (files: DocumentFile[]) => {
     setSelectedFiles(files);
     setFormData(prev => ({ ...prev, files }));
   };
 
-  const handleFileDelete = () => {
-    setSelectedFiles(null);
-    setFormData(prev => ({ ...prev, files: [] }));
+  const handleFileDelete = (index: number) => {
+    const updatedFiles = selectedFiles?.filter((_, i) => i !== index) || null;
+    setSelectedFiles(updatedFiles);
+    setFormData(prev => ({ ...prev, files: updatedFiles || [] }));
   };
 
   const validateForm = (): boolean => {
@@ -63,12 +138,12 @@ const RaiseComplaintScreen = () => {
     if (!formData.ticketCategory) {
       newErrors.ticketCategory = t('profile.pleaseSelectTicketCategory');
     }
-    if (!formData.orderId.trim()) {
+    if (!formData.orderId.toString().trim()) {
       newErrors.orderId = t('profile.pleaseEnterOrderId');
     }
-    if (!formData.paymentId.trim()) {
-      newErrors.paymentId = t('profile.pleaseEnterPaymentId');
-    }
+    // if (!formData.paymentId.trim()) {
+    //   newErrors.paymentId = t('profile.pleaseEnterPaymentId');
+    // }
     if (!formData.description.trim()) {
       newErrors.description = t('profile.pleaseEnterDescription');
     }
@@ -78,13 +153,14 @@ const RaiseComplaintScreen = () => {
   };
 
   const handleSubmit = async () => {
+    console.log("inisde submit")
     if (!validateForm()) {
       return;
     }
 
     try {
       const result = await createComplaint(formData).unwrap();
-      
+
       Alert.alert(
         t('profile.success'),
         t('profile.yourComplaintHasBeenSubmitted'),
@@ -141,30 +217,43 @@ const RaiseComplaintScreen = () => {
           />
         </View>
 
-        {/* Order ID */}
+        {/* Order Selection */}
         <View style={styles.fieldContainer}>
           <Typography variant="textSm" style={styles.fieldLabel}>
-            {t('profile.orderId')}
+            {t('profile.selectOrder')}
           </Typography>
           <Input
-            value={formData.orderId}
-            onChangeText={(value) => handleInputChange('orderId', value)}
-            placeholder={t('profile.enterOrderId')}
+            type="select"
+            value={selectedOrderId}
+            onSelect={handleOrderSelect}
+            placeholder={t('profile.selectOrder')}
+            options={orderOptions}
             error={errors.orderId}
           />
         </View>
 
-        {/* Payment ID */}
+        {/* Order ID (Read-only, auto-populated) */}
+        <View style={styles.fieldContainer}>
+          <Typography variant="textSm" style={styles.fieldLabel}>
+            {t('profile.orderId')}
+          </Typography>
+          <View style={[styles.input, styles.disabledInput]}>
+            <Typography variant="textMd" style={styles.disabledInputText}>
+              {formData.orderId || t('profile.orderIdWillBeAutoFilled')}
+            </Typography>
+          </View>
+        </View>
+
+        {/* Payment ID (Read-only, auto-populated) */}
         <View style={styles.fieldContainer}>
           <Typography variant="textSm" style={styles.fieldLabel}>
             {t('profile.paymentId')}
           </Typography>
-          <Input
-            value={formData.paymentId}
-            onChangeText={(value) => handleInputChange('paymentId', value)}
-            placeholder={t('profile.enterPaymentId')}
-            error={errors.paymentId}
-          />
+          <View style={[styles.input, styles.disabledInput]}>
+            <Typography variant="textMd" style={styles.disabledInputText}>
+              {formData.paymentId || t('profile.paymentIdWillBeAutoFilled')}
+            </Typography>
+          </View>
         </View>
 
         {/* Description */}
@@ -192,9 +281,9 @@ const RaiseComplaintScreen = () => {
           <Typography variant="textSm" style={styles.documentSubLabel}>
             {t('profile.pdfOrJpg')}
           </Typography>
-          <FileUpload
+          <EnhancedFileUpload
             onFileSelect={handleFileSelect}
-            selectedFile={selectedFiles}
+            selectedFiles={selectedFiles}
             onFileDelete={handleFileDelete}
             maxSize={10}
             allowedTypes={['application/pdf', 'image/jpeg', 'image/jpg', 'image/png']}
@@ -267,6 +356,22 @@ const styles = StyleSheet.create({
   documentSubLabel: {
     color: theme.colors.gray[500],
     marginBottom: 12,
+  },
+  input: {
+    borderWidth: 1,
+    borderColor: theme.colors.gray[200],
+    borderRadius: 8,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    fontSize: 16,
+    backgroundColor: '#fff',
+  },
+  disabledInput: {
+    backgroundColor: theme.colors.gray[50],
+    borderColor: theme.colors.gray[200],
+  },
+  disabledInputText: {
+    color: theme.colors.gray[600],
   },
   bottomContainer: {
     paddingHorizontal: 20,

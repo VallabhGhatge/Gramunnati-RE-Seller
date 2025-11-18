@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, StyleSheet, Dimensions, ImageBackground, Platform } from 'react-native';
+import { View, StyleSheet, Dimensions, ImageBackground, Platform, TouchableOpacity } from 'react-native';
 import Svg, { Defs, RadialGradient, Stop, Rect } from 'react-native-svg';
 import Typography from '../ui/Typography';
 import Button from '../ui/Button';
@@ -14,6 +14,7 @@ import { useTranslation } from 'react-i18next';
 import HoldIcon from '../../assets/icons/Holdicon';
 import RejectIcon from '../../assets/icons/RejectIcon';
 import { useAuth } from '../../context/AuthContext';
+import RefreshIcon from '../../assets/icons/RefreshIcon';
 
 const { width, height } = Dimensions.get('window');
 
@@ -67,15 +68,16 @@ interface PendingProps {
     SellerInfo: {
         status: SellerStatus;
     };
+    onRefresh?: () => void;
 }
 
-const Pending: React.FC<PendingProps> = ({ SellerInfo }) => {
+const Pending: React.FC<PendingProps> = ({ SellerInfo, onRefresh }) => {
     const navigation = useNavigation<NativeStackNavigationProp<AuthStackParamList>>();
     const { t } = useTranslation();
-    const {setonboardingstatus} = useAuth();
+    const { setonboardingstatus } = useAuth();
 
     const svgHeight = Platform.OS === 'android' ? height + 60 : height;
-    const svgWidth = Platform.OS === 'android' ? width + 60 : width+40;
+    const svgWidth = Platform.OS === 'android' ? width + 60 : width + 40;
 
     const handleSubmit = () => {
         if (SellerInfo?.status === "APPROVED") {
@@ -159,21 +161,38 @@ const Pending: React.FC<PendingProps> = ({ SellerInfo }) => {
                                     We'll notify you once your profile is verified
                                 </Typography>
                             </View>
+
+                            {/* Refresh Button - Show for SUBMITTED, UNDER_REVIEW, ON_HOLD, and REJECTED statuses */}
+                            {
+                                onRefresh && (
+                                    `${SellerInfo?.status}` === "SUBMITTED" ||
+                                    `${SellerInfo?.status}` === "UNDER_REVIEW" ||
+                                    `${SellerInfo?.status}` === "ON_HOLD" ||
+                                    `${SellerInfo?.status}` === "REJECTED"
+                                ) &&
+                                <TouchableOpacity onPress={onRefresh} style={{paddingVertical:32}}>
+                                    <RefreshIcon size={22} color={theme.colors.primary[600]} />
+                                </TouchableOpacity>
+                            }
                         </>
                     }
                 </View>
+
+
                 {
                     !(`${SellerInfo?.status}` === "SUBMITTED") &&
                     <View style={styles.buttonContainer}>
-                    <Button
-                        onPress={handleSubmit}
-                        title={SellerInfo?.status === "APPROVED" ? "Start Selling" : SellerInfo?.status === "ON_HOLD" ? "Upload Again" : "Contact Us"}
+                        <Button
+                            onPress={handleSubmit}
+                            title={SellerInfo?.status === "APPROVED" ? "Start Selling" : SellerInfo?.status === "ON_HOLD" ? "Upload Again" : "Contact Us"}
                         // loading={isLoading}
                         // disabled={isLoading || !isFormValid}
-                    />
-                </View>
+                        />
+                    </View>
                 }
-                
+
+
+
             </ImageBackground>
         </View>
     );
@@ -193,7 +212,12 @@ const styles = StyleSheet.create({
         padding: 24,
         paddingBottom: 32,
         width: '100%',
-      },
+    },
+    refreshButtonContainer: {
+        paddingHorizontal: 24,
+        paddingBottom: 24,
+        width: '100%',
+    },
     iconWrapper: {
         marginBottom: 32,
         alignItems: 'center',

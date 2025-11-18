@@ -9,6 +9,7 @@ import { useDispatch } from 'react-redux';
 import { closeSheet } from '../../redux/slices/common.slice';
 import EnhancedFileUpload from './EnhancedFileUpload';
 import { useCreateVariantMutation } from '../../redux/apis/product.api';
+import ImageGalleryModal from './ImageGalleryModal';
 
 interface DocumentFile {
   name: string;
@@ -38,6 +39,9 @@ const VariantForm: React.FC<VariantFormProps> = ({ onSave, productId, variantDat
   const [isActive, setIsActive] = useState(true);
   const [switchAnimation] = useState(new Animated.Value(isActive ? 1 : 0));
   const [selectedFile, setSelectedFile] = useState<DocumentFile[] | null>(null);
+  const [galleryImages, setGalleryImages] = useState<string[]>([]);
+  const [galleryVisible, setGalleryVisible] = useState(false);
+  const [galleryInitialIndex, setGalleryInitialIndex] = useState(0);
 
   // Prefill form data when in edit mode
   useEffect(() => {
@@ -176,6 +180,26 @@ const VariantForm: React.FC<VariantFormProps> = ({ onSave, productId, variantDat
     dispatch(closeSheet());
   };
 
+  const handleImagePress = () => {
+    if (!selectedFile || selectedFile.length === 0) return;
+    
+    // Collect all image URLs from selected files
+    const imageUrls: string[] = [];
+    selectedFile.forEach((file) => {
+      // Check if file is an image (either by type or by checking if it's a URL)
+      if (file.type?.startsWith('image/') || file.uri) {
+        imageUrls.push(file.uri);
+      }
+    });
+
+    if (imageUrls.length > 0) {
+      // Set initial index to 0 (first image)
+      setGalleryInitialIndex(0);
+      setGalleryImages(imageUrls);
+      setGalleryVisible(true);
+    }
+  };
+
   return (
     <KeyboardAvoidingView
       style={styles.container}
@@ -228,6 +252,7 @@ const VariantForm: React.FC<VariantFormProps> = ({ onSave, productId, variantDat
               setSelectedFile(updatedFiles);
             }}
             isExistingFiles={isEditMode && variantData?.variantFiles?.length > 0}
+            onImagePress={handleImagePress}
           />
 
 
@@ -307,6 +332,14 @@ const VariantForm: React.FC<VariantFormProps> = ({ onSave, productId, variantDat
           />
         </View>
       </ScrollView>
+
+      {/* Image Gallery Modal */}
+      <ImageGalleryModal
+        visible={galleryVisible}
+        images={galleryImages}
+        initialIndex={galleryInitialIndex}
+        onClose={() => setGalleryVisible(false)}
+      />
     </KeyboardAvoidingView>
   );
 };

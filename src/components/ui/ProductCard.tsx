@@ -35,6 +35,7 @@ interface ProductCardProps {
     name: string;
     quantity: string;
   }>;
+  onImagePress?: () => void;
 }
 
 const ProductCard: React.FC<ProductCardProps> = ({
@@ -56,6 +57,7 @@ const ProductCard: React.FC<ProductCardProps> = ({
   discount,
   showProducts = false,
   products = [],
+  onImagePress,
 }) => {
   const { t } = useTranslation();
   const formatPrice = (amount: number) => {
@@ -119,7 +121,13 @@ const ProductCard: React.FC<ProductCardProps> = ({
       {/* Product Image Section */}
       <View style={styles.imageContainer}>
         {image ? (
-          <Image source={{ uri: image }} style={styles.productImage} />
+          <TouchableOpacity 
+            onPress={onImagePress}
+            activeOpacity={0.8}
+            disabled={!onImagePress}
+          >
+            <Image source={{ uri: image }} style={styles.productImage} />
+          </TouchableOpacity>
         ) : (
           <View style={styles.placeholderImage}>
             <Typography variant="textSm" style={styles.placeholderText}>
@@ -176,6 +184,22 @@ const ProductCard: React.FC<ProductCardProps> = ({
           </View>
         }
 
+        {
+          status === ProductStatusEnum.REJECTED &&
+          <View style={[
+            styles.stockIndicator,
+            styles.outOfStockIndicator
+          ]}>
+            <View style={[
+              styles.stockDot,
+              styles.outOfStockDot
+            ]} />
+            <Typography variant="textXs" style={[styles.stockText, { color: theme.colors.error[700], }]} >
+              {t('products.rejected')}
+            </Typography>
+          </View>
+        }
+
         <Typography variant="textSm" style={styles.title}>
           {title}
         </Typography>
@@ -221,7 +245,7 @@ const ProductCard: React.FC<ProductCardProps> = ({
           <View style={styles.spacer} />
 
           {/* Activate/Deactivate Button */}
-          {onToggleStatus && (
+          {onToggleStatus && status != ProductStatusEnum.REJECTED && (
             <TouchableOpacity
               style={[
                 styles.toggleButton,

@@ -254,7 +254,10 @@ const AddProductScreen = () => {
         let newProduct = selectedProduct;
         newProduct = copyProductResult.r.data.data;
         setSelectedProduct(newProduct);
-        setProductAlreadyCreated(true)
+        setProductAlreadyCreated(true);
+        
+        // Clear search query to prevent search results from appearing
+        setSearchQuery("");
         dispatch(openSheet({
           contentType: SheetContentType.VARIANT_FORM,
           contentProps: {
@@ -291,6 +294,9 @@ const AddProductScreen = () => {
         // Set the newly created product as selected product
         const newProduct = result.r.data.data;
         setSelectedProduct(newProduct);
+        
+        // Clear search query to prevent search results from appearing
+        setSearchQuery("");
 
         // Now open the variant form with the new product ID
         dispatch(openSheet({
@@ -381,6 +387,9 @@ const AddProductScreen = () => {
           console.log("✅ Product copied successfully:", copyProductResult);
           newProduct = copyProductResult.r.data.data;
           setSelectedProduct(newProduct);
+          
+          // Clear search query to prevent search results from appearing
+          setSearchQuery("");
         } else {
           console.log('📝 Product already created, using existing product:', newProduct?.id);
         }

@@ -13,10 +13,16 @@ import CreateComboScreen from '../screens/CreateComboScreen';
 import OrderDetailsScreen from '../screens/OrderDetailsScreen';
 import HelpAndSupportScreen from '../screens/HelpAndSupportScreen';
 import RaiseComplaintScreen from '../screens/RaiseComplaintScreen';
+import ComplaintDetailsScreen from '../screens/ComplaintDetailsScreen';
 import LanguageSelectionScreen from '../screens/LanguageSelectionScreen';
 
 export type MainStackParamList = {
-  MainTabs: { screen?: string } | undefined;
+  MainTabs: { 
+    screen?: string;
+    params?: {
+      initialStatus?: string;
+    };
+  } | undefined;
   AddProduct: { 
     product?:any;
     productName?: string;
@@ -36,6 +42,7 @@ export type MainStackParamList = {
   OrderDetails: { orderId: string } | undefined;
   HelpAndSupport: undefined;
   RaiseComplaint: undefined;
+  ComplaintDetails: { complaint: any } | undefined;
   LanguageSelection: undefined;
 };
 
@@ -57,6 +64,7 @@ const MainStackNavigator = () => {
       <Stack.Screen name="OrderDetails" component={OrderDetailsScreen} />
       <Stack.Screen name="HelpAndSupport" component={HelpAndSupportScreen} />
       <Stack.Screen name="RaiseComplaint" component={RaiseComplaintScreen} />
+      <Stack.Screen name="ComplaintDetails" component={ComplaintDetailsScreen} />
       <Stack.Screen name="LanguageSelection" component={LanguageSelectionScreen} />
     </Stack.Navigator>
   );

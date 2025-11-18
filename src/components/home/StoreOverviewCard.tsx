@@ -72,11 +72,10 @@ const StoreOverviewCard: React.FC<StoreOverviewCardProps> = ({
             <DownArrow width={20} height={20} color={colors.gray[900]} />
           </TouchableOpacity>
         </View>
-        <Typography variant="textSm" style={styles.actionButton}>{data.actionText} →</Typography>
+        <TouchableOpacity onPress={onActionPress}>
+          <Typography variant="textSm" style={styles.actionButton}>{data.actionText} →</Typography>
+        </TouchableOpacity>
         </View>
-       
-
-        
 
         {/* Action and Filter */}
         {/* <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>

@@ -3,7 +3,7 @@ export enum ProductStatusEnum {
     DRAFT = "draft",
     ACTIVE = "active",
     INACTIVE = "inactive",
-    REJECTED = "rejected",
+    REJECTED = "REJECTED",
     PENDING = "PENDING",
     APPROVED = "APPROVED",
     ONHOLD= 'onhold',

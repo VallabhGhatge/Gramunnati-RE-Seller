@@ -8,14 +8,9 @@ import ProfileForm from '../../components/onboarding/ProfileForm';
 import CategoriesForm from '../../components/onboarding/CategoriesForm';
 import {
   useGetCurrentStepQuery,
-  useSaveProfileMutation,
-  useSaveCategoriesMutation,
-  useUploadLicenseMutation,
-  useSaveBusinessDetailsMutation,
 } from '../../redux/apis/onboarding.api';
 import theme from '../../theme';
 import Logo1 from '../../assets/icons/Logo1';
-import ProductLicenseForm from '../../components/onboarding/ProductLicenseForm';
 import ProductBusinessInfoForm from '../../components/onboarding/ProductBusinessInfoForm';
 import ProductShopDetailForm from '../../components/onboarding/ProductShopDetailForm';
 import BankDetailForm from '../../components/onboarding/BankDetailForm';
@@ -26,7 +21,7 @@ import SellerAboutForm from '../../components/onboarding/SellerAboutForm';
 
 const OnboardingScreen: React.FC = () => {
   const { t } = useTranslation();
-  const { data: stepData, isLoading, error } = useGetCurrentStepQuery();
+  const { data: stepData, isLoading, error, refetch } = useGetCurrentStepQuery();
   
 
   const renderStep = () => {
@@ -77,11 +72,11 @@ const OnboardingScreen: React.FC = () => {
 
       case 6:
         if (sellerType === 'PRODUCT') {
-          return <Pending SellerInfo={{ status: stepData.r.data.status as any }}/>
+          return <Pending SellerInfo={{ status: stepData.r.data.status as any }} onRefresh={refetch}/>
         }
 
       case 7:
-        return <Pending SellerInfo={{ status: stepData.r.data.status as any }}/>
+        return <Pending SellerInfo={{ status: stepData.r.data.status as any }} onRefresh={refetch}/>
 
       default:
         return (

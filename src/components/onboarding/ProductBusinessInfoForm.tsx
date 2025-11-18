@@ -154,9 +154,7 @@ const ProductBusinessInfoForm: React.FC = () => {
         if (gstError) {
             validationErrors.gstNumber = gstError;
         }
-        if (!selectedUdyogAadharFile || selectedUdyogAadharFile.length === 0) {
-            validationErrors.udyogAadharCertificate = 'Udyog Aadhar certificate is required';
-        }
+        // udyogAadharCertificate is now optional, so no validation needed
         
         if (Object.keys(validationErrors).length > 0) {
             setFieldErrors(validationErrors);
@@ -169,17 +167,28 @@ const ProductBusinessInfoForm: React.FC = () => {
             if (gstNumber.trim()) {
                 formData.append('gstNumber', gstNumber);
             }
-            formData.append('udyogAadharCertificate', {
-                uri: selectedUdyogAadharFile![0].uri,
-                type: selectedUdyogAadharFile![0].type,
-                name: selectedUdyogAadharFile![0].name,
-            });
+            
+            // udyogAadharCertificate is now optional
+            if (selectedUdyogAadharFile && selectedUdyogAadharFile.length > 0) {
+                const file = selectedUdyogAadharFile[0];
+                const fileExtension = file.type === 'application/pdf' ? '.pdf' : 
+                                     file.type?.includes('image') ? (file.type.includes('jpeg') || file.type.includes('jpg') ? '.jpg' : '.png') : '.pdf';
+                formData.append('udyogAadharCertificate', {
+                    uri: file.uri,
+                    type: file.type || 'application/pdf',
+                    name: `udyog_aadhar_certificate${fileExtension}`,
+                });
+            }
         
-            if (selectedGstFile?.[0]) {
+            // gstCertificate is optional
+            if (selectedGstFile && selectedGstFile.length > 0) {
+                const file = selectedGstFile[0];
+                const fileExtension = file.type === 'application/pdf' ? '.pdf' : 
+                                     file.type?.includes('image') ? (file.type.includes('jpeg') || file.type.includes('jpg') ? '.jpg' : '.png') : '.pdf';
                 formData.append('gstCertificate', {
-                    uri: selectedGstFile[0].uri,
-                    type: selectedGstFile[0].type,
-                    name: selectedGstFile[0].name,
+                    uri: file.uri,
+                    type: file.type || 'application/pdf',
+                    name: `gst_certificate${fileExtension}`,
                 });
             }
             
@@ -214,14 +223,15 @@ const ProductBusinessInfoForm: React.FC = () => {
     };
 
     // Check if all required fields are filled and valid
+    // udyogAadharCertificate and gstCertificate are now optional
     const isFormValid = udyogAadhar.trim() !== '' &&
         gstNumber.trim() !== '' &&
-        selectedUdyogAadharFile && selectedUdyogAadharFile.length > 0 &&
         !fieldErrors.udyogAadhar &&
         !fieldErrors.gstNumber &&
         !fieldErrors.udyogAadharCertificate &&
         !fieldErrors.gstCertificate &&
-        udyogAadharUploadProgress >= 100;
+        // Only check upload progress if a file is selected
+        (!selectedUdyogAadharFile || udyogAadharUploadProgress >= 100);
 
     return (
         <KeyboardAvoidingView
@@ -267,7 +277,7 @@ const ProductBusinessInfoForm: React.FC = () => {
                         keyboardType="numeric"
                     />
 
-                    <Typography variant="textSm" style={styles.fileUploadLabel}>{t('Upload udyog aadhar certificate')}</Typography>
+                    <Typography variant="textSm" style={styles.fileUploadLabel}>{t('Upload udyog aadhar certificate')} (Optional)</Typography>
                     <View style={styles.uploadContainer}>
                         <FileUpload
                             onFileSelect={handleUdyogAadharFileSelect}

@@ -128,17 +128,13 @@ export const onboardingApi = createApi({
       },
     }),
 
-    saveShopAddress: builder.mutation<OnboardingStepResponse, Omit<ShopAddressRequest, 'md'>>({
-      query: (data) => {
-        const request = {
-          ...getBaseRequest(),
-          r: data.r,
-        };
-        console.log('🔵 Save Shop Address Request:', JSON.stringify(request, null, 2));
+    saveShopAddress: builder.mutation<OnboardingStepResponse, FormData>({
+      query: (formData) => {
+        console.log('🔵 Save Shop Address Request (FormData)');
         return {
           url: '/onboarding/product/shop-address',
           method: 'POST',
-          body: request,
+          body: formData,
         };
       },
       invalidatesTags: ['OnboardingStep'],

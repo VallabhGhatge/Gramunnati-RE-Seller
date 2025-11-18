@@ -1,4 +1,4 @@
-import { View, Text, StyleSheet, TouchableOpacity, FlatList, RefreshControl, Alert } from 'react-native'
+import { View, Text, StyleSheet, TouchableOpacity, FlatList, RefreshControl, Alert, Modal } from 'react-native'
 import React, { useState, useEffect } from 'react'
 import Typography from '../components/ui/Typography'
 import theme from '../theme'
@@ -10,31 +10,74 @@ import SearchIcon from '../components/icons/SearchIcon'
 import { NavigationService } from '../utils/NavigationService'
 import Button from '../components/ui/Button'
 import AddIcon from '../components/icons/AddIcon'
+import MenuIcon from '../components/icons/MenuIcon'
 import { Divider } from 'react-native-paper'
 import { useGetProductsQuery, useGetOtherSellerProductsQuery, useDeleteVariantMutation, useCreateVariantMutation } from '../redux/apis/product.api'
+import { useActivateToggleAllMutation } from '../redux/apis/seller.api'
 import { ProductStatusEnum } from '../enums/ProductStatus.enum'
 import ProductCard from '../components/ui/ProductCard'
 import OtherSellerProductCard from '../components/ui/OtherSellerProductCard'
+import ImageGalleryModal from '../components/ui/ImageGalleryModal'
 import { Product } from '../redux/apis/product.api'
 import { useDispatch } from 'react-redux'
 import { openSheet } from '../redux/slices/common.slice'
 import { SheetContentType } from '../types/sheet-content.type'
+import { useRoute, RouteProp, useNavigation, useFocusEffect } from '@react-navigation/native'
+import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs'
+
+type ProductsRouteProp = RouteProp<{ Products: { initialStatus?: ProductStatusEnum } }, 'Products'>;
+type TabParamList = {
+  Home: undefined;
+  Products: { initialStatus?: ProductStatusEnum } | undefined;
+  Orders: undefined;
+  Payments: undefined;
+  Profile: undefined;
+  Enquiries: undefined;
+};
+type ProductsNavigationProp = BottomTabNavigationProp<TabParamList, 'Products'>;
 
 const Productscreen = () => {
   const { t } = useTranslation();
   const dispatch = useDispatch();
+  const route = useRoute<ProductsRouteProp>();
+  const navigation = useNavigation<ProductsNavigationProp>();
+  
   const [activeTab, setActiveTab] = useState<'inventory' | 'other'>('inventory');
   const [searchText, setSearchText] = useState("")
   const [debouncedSearchText, setDebouncedSearchText] = useState("")
   const [selectedStatus, setSelectedStatus] = useState<ProductStatusEnum>(ProductStatusEnum.ALL);
   const [currentPage, setCurrentPage] = useState(1);
   const [otherSellerPage, setOtherSellerPage] = useState(1);
+  const [galleryImages, setGalleryImages] = useState<string[]>([]);
+  const [galleryVisible, setGalleryVisible] = useState(false);
+  const [galleryInitialIndex, setGalleryInitialIndex] = useState(0);
+  const [menuVisible, setMenuVisible] = useState(false);
 
   // Delete variant mutation
   const [deleteVariant, { isLoading: isDeletingVariant }] = useDeleteVariantMutation();
   
   // Create/Update variant mutation (used for toggling status by sending full payload)
   const [createVariant, { isLoading: isTogglingStatus }] = useCreateVariantMutation();
+
+  // Activate/Deactivate all products mutation
+  const [activateToggleAll, { isLoading: isTogglingAll }] = useActivateToggleAllMutation();
+
+  // Handle navigation params when screen is focused
+  useFocusEffect(
+    React.useCallback(() => {
+      // Check route params
+      const params = route.params;
+      if (params?.initialStatus) {
+        const status = params.initialStatus as ProductStatusEnum;
+        if (status === ProductStatusEnum.ACTIVE || status === ProductStatusEnum.INACTIVE) {
+          setSelectedStatus(status);
+          setCurrentPage(1);
+          // Clear params after using them to avoid re-applying on subsequent focuses
+          navigation.setParams({ initialStatus: undefined });
+        }
+      }
+    }, [route.params, navigation])
+  );
 
   // Debounce search text
   useEffect(() => {
@@ -64,6 +107,36 @@ const Productscreen = () => {
     productStatus: [selectedStatus],
     search: debouncedSearchText || undefined,
   });
+
+  const handleActivateAll = async () => {
+    setMenuVisible(false);
+    try {
+      await activateToggleAll({ isActive: true }).unwrap();
+      Alert.alert(t('products.success'), t('products.allProductsActivated'));
+      refetch();
+    } catch (error: any) {
+      console.error('❌ Activate all error:', error);
+      Alert.alert(
+        t('products.error'),
+        error?.data?.s?.m || error?.message || t('products.failedToActivateAll')
+      );
+    }
+  };
+
+  const handleDeactivateAll = async () => {
+    setMenuVisible(false);
+    try {
+      await activateToggleAll({ isActive: false }).unwrap();
+      Alert.alert(t('products.success'), t('products.allProductsDeactivated'));
+      refetch();
+    } catch (error: any) {
+      console.error('❌ Deactivate all error:', error);
+      Alert.alert(
+        t('products.error'),
+        error?.data?.s?.m || error?.message || t('products.failedToDeactivateAll')
+      );
+    }
+  };
 
   // Fetch other seller products
   const { data: otherSellerData, isLoading: otherSellerLoading, refetch: otherSellerRefetch } = useGetOtherSellerProductsQuery({
@@ -274,8 +347,27 @@ const Productscreen = () => {
       ? item.variantFiles[0].url 
       : undefined;
 
+    // Collect all images from variantFiles
+    const allImages: string[] = [];
+    if (item.variantFiles && item.variantFiles.length > 0) {
+      item.variantFiles.forEach((file: any) => {
+        if (file.url) {
+          allImages.push(file.url);
+        }
+      });
+    }
+
     // Determine if variant is active based on status
-    const isActive = item.isActive
+    const isActive = item.isActive;
+
+    const handleImagePress = () => {
+      if (allImages.length > 0) {
+        const initialIndex = imageUrl ? allImages.findIndex(img => img === imageUrl) : 0;
+        setGalleryInitialIndex(initialIndex >= 0 ? initialIndex : 0);
+        setGalleryImages(allImages);
+        setGalleryVisible(true);
+      }
+    };
 
     return (
       <ProductCard
@@ -294,6 +386,7 @@ const Productscreen = () => {
         showActions={true}
         isActive={isActive}
         onToggleStatus={() => handleToggleVariantStatus(item)}
+        onImagePress={allImages.length > 0 ? handleImagePress : undefined}
       />
     );
   };
@@ -304,6 +397,18 @@ const Productscreen = () => {
     const imageUrl = firstVariant?.variantFiles && firstVariant.variantFiles.length > 0 
       ? firstVariant.variantFiles[0].url 
       : undefined;
+
+    // Collect all images from all variants
+    const allImages: string[] = [];
+    item.variants?.forEach((variant: any) => {
+      if (variant.variantFiles && variant.variantFiles.length > 0) {
+        variant.variantFiles.forEach((file: any) => {
+          if (file.url) {
+            allImages.push(file.url);
+          }
+        });
+      }
+    });
 
     // Calculate price range from all variants
     const prices = item.variants?.map((variant: any) => variant.price) || [];
@@ -316,6 +421,16 @@ const Productscreen = () => {
     // Get seller name (you might need to adjust this based on your data structure)
     const sellerName = item.sellerName || 'Unknown Seller';
 
+    const handleImagePress = () => {
+      if (allImages.length > 0) {
+        // Find the index of the currently displayed image
+        const initialIndex = imageUrl ? allImages.findIndex(img => img === imageUrl) : 0;
+        setGalleryInitialIndex(initialIndex >= 0 ? initialIndex : 0);
+        setGalleryImages(allImages);
+        setGalleryVisible(true);
+      }
+    };
+
     return (
       <OtherSellerProductCard
         title={item.productName}
@@ -324,12 +439,20 @@ const Productscreen = () => {
         totalVariants={item.variants?.length || 0}
         image={imageUrl}
         onCopyListing={() => handleCopyListing(item)}
+        onImagePress={handleImagePress}
       />
     );
   };
 
   const renderStatusChips = () => (
     <View style={styles.chipsContainer}>
+      <TouchableOpacity
+        style={styles.menuButton}
+        onPress={() => setMenuVisible(true)}
+        activeOpacity={0.7}
+      >
+        <MenuIcon size={16} color={theme.colors.gray[700]} />
+      </TouchableOpacity>
       <FlatList
         data={statusChips}
         horizontal
@@ -498,6 +621,50 @@ const Productscreen = () => {
 
       {/* Tab Content */}
       {activeTab === 'inventory' ? renderInventoryContent() : renderOtherSellerContent()}
+
+      {/* Image Gallery Modal */}
+      <ImageGalleryModal
+        visible={galleryVisible}
+        images={galleryImages}
+        initialIndex={galleryInitialIndex}
+        onClose={() => setGalleryVisible(false)}
+      />
+
+      {/* Menu Modal */}
+      <Modal
+        visible={menuVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setMenuVisible(false)}
+      >
+        <TouchableOpacity
+          style={styles.menuOverlay}
+          activeOpacity={1}
+          onPress={() => setMenuVisible(false)}
+        >
+          <View style={styles.menuContent}>
+            <TouchableOpacity
+              style={styles.menuItem}
+              onPress={handleActivateAll}
+              disabled={isTogglingAll}
+            >
+              <Typography variant="textMd" style={styles.menuItemText}>
+                {t('products.activateAll')}
+              </Typography>
+            </TouchableOpacity>
+            <View style={styles.menuDivider} />
+            <TouchableOpacity
+              style={styles.menuItem}
+              onPress={handleDeactivateAll}
+              disabled={isTogglingAll}
+            >
+              <Typography variant="textMd" style={styles.menuItemText}>
+                {t('products.deactivateAll')}
+              </Typography>
+            </TouchableOpacity>
+          </View>
+        </TouchableOpacity>
+      </Modal>
     </SafeAreaView>
   )
 }
@@ -508,6 +675,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF'
   },
   label: {
+    fontWeight:'bold'
   },
   row1: {
     display: 'flex',
@@ -576,6 +744,18 @@ const styles = StyleSheet.create({
   chipsContainer: {
     marginBottom: 16,
     paddingHorizontal: 4,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  menuButton: {
+    padding: 8,
+    borderRadius: 8,
+    backgroundColor: theme.colors.gray[100],
+    borderWidth: 1,
+    borderColor: theme.colors.gray[200],
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   chipsContent: {
     paddingVertical: 8,
@@ -618,6 +798,37 @@ const styles = StyleSheet.create({
     color: theme.colors.gray[500],
     fontWeight:400,
     textAlign:'center'
+  },
+  menuOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  menuContent: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 12,
+    minWidth: 200,
+    shadowColor: '#000',
+    shadowOffset: {
+      width: 0,
+      height: 2,
+    },
+    shadowOpacity: 0.25,
+    shadowRadius: 3.84,
+    elevation: 5,
+  },
+  menuItem: {
+    paddingVertical: 16,
+    paddingHorizontal: 20,
+  },
+  menuItemText: {
+    color: theme.colors.gray[900],
+    fontWeight: '500',
+  },
+  menuDivider: {
+    height: 1,
+    backgroundColor: theme.colors.gray[200],
   },
 })
 
