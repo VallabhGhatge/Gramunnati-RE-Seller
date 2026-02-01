@@ -7,7 +7,7 @@ import theme from '../../theme';
 import { useTranslation } from 'react-i18next';
 import LanguageCheckButton from '../common/LanguageCheckButton';
 import Button from '../ui/Button';
-import { useSaveCategoriesMutation, useUploadCertificateMutation } from '../../redux/apis/onboarding.api';
+import { useSaveCategoriesMutation, useUploadCertificateMutation, useGetProductCategoriesQuery } from '../../redux/apis/onboarding.api';
 import FileUpload from '../ui/FileUpload';
 import DownArrow from '../../assets/icons/DownArrow';
 import { useDispatch } from 'react-redux';
@@ -18,23 +18,10 @@ interface CategoriesFormProps {
   onSubmit: (categories: ProductCategory[]) => void;
 }
 
-export const productCategories: { key: string; label: string; description: string }[] = [
-  {
-    key: 'SEEDS',
-    label: 'Seeds',
-    description: 'Good quality seeds for better crops ',
-  },
-  {
-    key: 'FERTILIZERS',
-    label: 'Fertilizers',
-    description: 'To make your soil stronger and crops healthier',
-  },
-  {
-    key: 'PESTICIDES',
-    label: 'Pesticides',
-    description: 'To protect crops from pests and inscects',
-  },
-];
+// Helper function to format category name (e.g., "SEEDS" -> "Seeds")
+const formatCategoryName = (name: string): string => {
+  return name.charAt(0).toUpperCase() + name.slice(1).toLowerCase();
+};
 
 const CategoriesForm: React.FC = () => {
   const dispatch = useDispatch();
@@ -46,6 +33,16 @@ const CategoriesForm: React.FC = () => {
   const [saveCategories, { isLoading: isSaving }] = useSaveCategoriesMutation();
   const [uploadCertificate, { isLoading: isUploading }] = useUploadCertificateMutation();
   const { t } = useTranslation();
+  
+  // Fetch product categories from API
+  const { data: categoriesResponse, isLoading: isLoadingCategories } = useGetProductCategoriesQuery();
+  
+  // Transform API response to match component format
+  const productCategories = categoriesResponse?.r?.data?.map(cat => ({
+    key: cat.name,
+    label: formatCategoryName(cat.name),
+    description: `${formatCategoryName(cat.name)} products for your business`,
+  })) || [];
 
   const toggleCategory = (category: string) => {
     setSelectedCategories((prev) =>
@@ -83,99 +80,186 @@ const CategoriesForm: React.FC = () => {
   const handleGovernmentCertificateUpload = async (category: string, file: DocumentFile[]) => {
     if (!file || file.length === 0) return;
 
+    // Prevent re-upload while a previous upload for this category is still in progress
+    const currentDoc = categoryDocuments.find(doc => doc.category === category);
+    if (currentDoc?.governmentCertificate && currentDoc.governmentCertificate.uploadProgress < 100) {
+      // Upload already in progress for this category; ignore new request
+      return;
+    }
+
+    // Optimistically show the file with "Uploading" state
+    setCategoryDocuments(prev =>
+      prev.map(doc =>
+        doc.category === category
+          ? {
+              ...doc,
+              governmentCertificate: {
+                file: file[0],
+                uploadProgress: 0,
+                certificateId: undefined,
+              },
+            }
+          : doc,
+      ),
+    );
+
     try {
-      const fileExtension = file[0].type === 'application/pdf' ? '.pdf' : 
-                           file[0].type?.includes('image') ? (file[0].type.includes('jpeg') || file[0].type.includes('jpg') ? '.jpg' : '.png') : '.pdf';
+      const fileExtension =
+        file[0].type === 'application/pdf'
+          ? '.pdf'
+          : file[0].type?.includes('image')
+          ? file[0].type.includes('jpeg') || file[0].type.includes('jpg')
+            ? '.jpg'
+            : '.png'
+          : '.pdf';
       const standardizedFileName = `${category.toLowerCase()}_government_certificate${fileExtension}`;
-      
+
       const formData = new FormData();
       formData.append('name', `${category} Certificate`);
       formData.append('type', 'GOVERNMENT_CERTIFICATE');
       formData.append('category', category);
-      formData.append('file', {
-        uri: file[0].uri,
-        type: file[0].type || 'application/pdf',
-        name: standardizedFileName,
-      } as any);
+      formData.append(
+        'file',
+        {
+          uri: file[0].uri,
+          type: file[0].type || 'application/pdf',
+          name: standardizedFileName,
+        } as any,
+      );
 
       const response = await uploadCertificate(formData).unwrap();
       const certificateId = response.r.data.id;
 
-      setCategoryDocuments(prev => 
-        prev.map(doc => 
-          doc.category === category 
-            ? { 
-                ...doc, 
+      // Mark upload as completed
+      setCategoryDocuments(prev =>
+        prev.map(doc =>
+          doc.category === category
+            ? {
+                ...doc,
                 governmentCertificate: {
                   file: file[0],
                   uploadProgress: 100,
-                  certificateId
-                }
+                  certificateId,
+                },
               }
-            : doc
-        )
+            : doc,
+        ),
       );
     } catch (err) {
       console.error('Failed to upload government certificate:', err);
+
+      // Reset government certificate so user can retry
+      setCategoryDocuments(prev =>
+        prev.map(doc =>
+          doc.category === category
+            ? {
+                ...doc,
+                governmentCertificate: undefined,
+              }
+            : doc,
+        ),
+      );
     }
   };
 
   const handleAdditionalDocument = (category: string) => {
     setCurrentCategory(category);
-    dispatch(openSheet({
-      contentType: SheetContentType.DOCUMENT_UPLOAD,
-      contentProps: {
-        category,
-        onFileSelect: handleSaveAdditionalDocument,
-      },
-      config: {
-        height: 'medium',
-      }
-    }));
-  };
+    
+    // Create a closure that captures the category value
+    const handleSaveAdditionalDocumentWithCategory = async (documentName: string, file: DocumentFile[]) => {
+      if (!file || file.length === 0) return;
 
-  const handleSaveAdditionalDocument = async (documentName: string, file: DocumentFile[]) => {
-    if (!file || file.length === 0) return;
-
-    try {
-      const fileExtension = file[0].type === 'application/pdf' ? '.pdf' : 
-                           file[0].type?.includes('image') ? (file[0].type.includes('jpeg') || file[0].type.includes('jpg') ? '.jpg' : '.png') : '.pdf';
-      const standardizedFileName = documentName.toLowerCase().replace(/\s+/g, '_').replace(/[^a-z0-9_]/g, '') + fileExtension;
-      
-      const formData = new FormData();
-      formData.append('name', documentName);
-      formData.append('type', 'PRODUCT_CERTIFICATE');
-      formData.append('category', currentCategory);
-      formData.append('file', {
-        uri: file[0].uri,
-        type: file[0].type || 'application/pdf',
-        name: standardizedFileName,
-      } as any);
-
-      const response = await uploadCertificate(formData).unwrap();
-      const certificateId = response.r.data.id;
-
-      setCategoryDocuments(prev => 
-        prev.map(doc => 
-          doc.category === currentCategory 
-            ? { 
-                ...doc, 
+      // Optimistically add the document with "Uploading" state
+      setCategoryDocuments(prev =>
+        prev.map(doc =>
+          doc.category === category
+            ? {
+                ...doc,
                 additionalDocuments: [
                   ...doc.additionalDocuments,
                   {
                     name: documentName,
                     file: file[0],
-                    uploadProgress: 100,
-                    certificateId
-                  }
-                ]
+                    uploadProgress: 0,
+                    certificateId: undefined,
+                  },
+                ],
               }
-            : doc
-        )
+            : doc,
+        ),
       );
-    } catch (err) {
-      console.error('Failed to upload additional document:', err);
-    }
+
+      try {
+        const fileExtension = file[0].type === 'application/pdf' ? '.pdf' : 
+                             file[0].type?.includes('image') ? (file[0].type.includes('jpeg') || file[0].type.includes('jpg') ? '.jpg' : '.png') : '.pdf';
+        const standardizedFileName = documentName.toLowerCase().replace(/\s+/g, '_').replace(/[^a-z0-9_]/g, '') + fileExtension;
+        
+        const formData = new FormData();
+        formData.append('name', documentName);
+        formData.append('type', 'PRODUCT_CERTIFICATE');
+        formData.append('category', category);
+        formData.append('file', {
+          uri: file[0].uri,
+          type: file[0].type || 'application/pdf',
+          name: standardizedFileName,
+        } as any);
+
+        const response = await uploadCertificate(formData).unwrap();
+        const certificateId = response.r.data.id;
+
+        // Mark this specific document as completed
+        setCategoryDocuments(prev =>
+          prev.map(doc =>
+            doc.category === category
+              ? {
+                  ...doc,
+                  additionalDocuments: doc.additionalDocuments.map(additionalDoc =>
+                    additionalDoc.name === documentName && !additionalDoc.certificateId
+                      ? {
+                          ...additionalDoc,
+                          uploadProgress: 100,
+                          certificateId,
+                        }
+                      : additionalDoc,
+                  ),
+                }
+              : doc,
+          ),
+        );
+      } catch (err) {
+        console.error('Failed to upload additional document:', err);
+
+        // Remove the optimistic entry so user can retry
+        setCategoryDocuments(prev =>
+          prev.map(doc =>
+            doc.category === category
+              ? {
+                  ...doc,
+                  additionalDocuments: doc.additionalDocuments.filter(
+                    additionalDoc =>
+                      !(
+                        additionalDoc.name === documentName &&
+                        !additionalDoc.certificateId &&
+                        additionalDoc.file.uri === file[0].uri
+                      ),
+                  ),
+                }
+              : doc,
+          ),
+        );
+      }
+    };
+    
+    dispatch(openSheet({
+      contentType: SheetContentType.DOCUMENT_UPLOAD,
+      contentProps: {
+        category,
+        onFileSelect: handleSaveAdditionalDocumentWithCategory,
+      },
+      config: {
+        height: 'medium',
+      }
+    }));
   };
 
   const handleSubmit = async () => {
@@ -207,15 +291,25 @@ const CategoriesForm: React.FC = () => {
       </Typography>
 
       <View style={{ marginTop: 24 }}>
-        {productCategories.map(cat => (
-          <LanguageCheckButton
-            key={cat.key}
-            label={cat.label}
-            description={cat.description}
-            checked={selectedCategories.includes(cat.key)}
-            onPress={() => toggleCategory(cat.key)}
-          />
-        ))}
+        {isLoadingCategories ? (
+          <Typography variant="textMd" style={styles.loadingText}>
+            {t('common.loading') || 'Loading categories...'}
+          </Typography>
+        ) : productCategories.length === 0 ? (
+          <Typography variant="textMd" style={styles.errorText}>
+            {t('categories.noCategoriesAvailable') || 'No categories available'}
+          </Typography>
+        ) : (
+          productCategories.map(cat => (
+            <LanguageCheckButton
+              key={cat.key}
+              label={cat.label}
+              description={cat.description}
+              checked={selectedCategories.includes(cat.key)}
+              onPress={() => toggleCategory(cat.key)}
+            />
+          ))
+        )}
       </View>
     </>
   );
@@ -338,34 +432,35 @@ const CategoriesForm: React.FC = () => {
           </View>
 
           {step === 'select' ? renderSelectStep() : renderUploadStep()}
-          
-          {/* Buttons at end of content */}
-          {step === 'select' ? (
-            <View style={styles.buttonContainer}>
-              <Button
-                title={t('common.continue')}
-                onPress={handleNext}
-                disabled={selectedCategories.length === 0}
-              />
-            </View>
-          ) : (
-            <View style={styles.buttonContainer}>
-              <Button
-                title={t('categories.back')}
-                onPress={() => setStep('select')}
-                variant="outline"
-                style={styles.backButton}
-              />
-              <Button
-                title={isSaving ? t('categories.saving') : t('categories.continue')}
-                onPress={handleSubmit}
-                disabled={!isUploadStepValid || isSaving}
-                loading={isSaving}
-                style={styles.submitButton}
-              />
-            </View>
-          )}
         </ScrollView>
+        
+        {/* Buttons fixed at bottom */}
+        {step === 'select' ? (
+          <View style={styles.buttonContainer}>
+            <Button
+             style={styles.continueButton}
+              title={t('common.continue')}
+              onPress={handleNext}
+              disabled={selectedCategories.length === 0}
+            />
+          </View>
+        ) : (
+          <View style={styles.buttonContainer}>
+            <Button
+              title={t('categories.back')}
+              onPress={() => setStep('select')}
+              variant="outline"
+              style={styles.backButton}
+            />
+            <Button
+              title={isSaving ? t('categories.saving') : t('categories.continue')}
+              onPress={handleSubmit}
+              disabled={!isUploadStepValid || isSaving}
+              loading={isSaving}
+              style={styles.submitButton}
+            />
+          </View>
+        )}
       </View>
     </KeyboardAvoidingView>
   );
@@ -397,7 +492,7 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     flexGrow: 1,
-    minHeight: '100%',
+    paddingBottom: 10,
   },
   stepStyle: {
     backgroundColor: theme.colors.gray[100],
@@ -424,13 +519,16 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
   },
   buttonContainer: {
+    flexDirection:'row',
     paddingVertical: 16,
     paddingHorizontal: 16,
-    // backgroundColor: 'white',
-    marginTop: 'auto',
+    backgroundColor: 'white',
     gap: 8,
-    // borderTopWidth: 1,
-    // borderTopColor: theme.colors.gray[200],
+    borderTopWidth: 1,
+    borderTopColor: theme.colors.gray[200],
+  },
+  continueButton:{
+    flex:1
   },
   backButton: {
     flex: 1,
@@ -478,6 +576,16 @@ const styles = StyleSheet.create({
   addDocumentText: {
     color: theme.colors.primary[600],
     fontWeight: 600,
+  },
+  loadingText: {
+    color: theme.colors.gray[700],
+    textAlign: 'center',
+    paddingVertical: 24,
+  },
+  errorText: {
+    color: '#EF4444',
+    textAlign: 'center',
+    paddingVertical: 24,
   },
 });
 

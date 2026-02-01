@@ -1,9 +1,10 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { View, StyleSheet, ScrollView, Alert } from 'react-native';
 import Typography from '../ui/Typography';
 import Input from '../ui/Input';
 import Button from '../ui/Button';
 import EnhancedFileUpload from '../ui/EnhancedFileUpload';
+import ImageGalleryModal from '../ui/ImageGalleryModal';
 import { ComboFormData } from '../../screens/CreateComboScreen';
 import theme from '../../theme';
 
@@ -18,8 +19,37 @@ const ComboDetailsStep: React.FC<ComboDetailsStepProps> = ({
   updateFormData,
   onNext,
 }) => {
+  const [galleryImages, setGalleryImages] = useState<string[]>([]);
+  const [galleryVisible, setGalleryVisible] = useState(false);
+  const [galleryInitialIndex, setGalleryInitialIndex] = useState(0);
+
   const handleFileSelect = (files: any[]) => {
-    updateFormData({ comboImage: files.length > 0 ? files[0] : null });
+    updateFormData({ comboImages: files.length > 0 ? files : null });
+  };
+
+  const handleFileDelete = (index: number) => {
+    const updatedFiles = formData.comboImages?.filter((_, i) => i !== index) || null;
+    updateFormData({ comboImages: updatedFiles && updatedFiles.length > 0 ? updatedFiles : null });
+  };
+
+  const handleImagePress = () => {
+    if (!formData.comboImages || formData.comboImages.length === 0) return;
+    
+    // Collect all image URLs from selected files
+    const imageUrls: string[] = [];
+    formData.comboImages.forEach((file) => {
+      // Check if file is an image (either by type or by checking if it's a URL)
+      if (file.type?.startsWith('image/') || file.uri) {
+        imageUrls.push(file.uri);
+      }
+    });
+
+    if (imageUrls.length > 0) {
+      // Set initial index to 0 (first image)
+      setGalleryInitialIndex(0);
+      setGalleryImages(imageUrls);
+      setGalleryVisible(true);
+    }
   };
 
   const handleNext = () => {
@@ -67,19 +97,21 @@ const ComboDetailsStep: React.FC<ComboDetailsStepProps> = ({
         {/* Image Upload */}
         <View style={styles.inputContainer}>
           <Typography variant="textSm" style={styles.label}>
-            Upload combo image (Optional)
+            Upload combo images (Optional)
           </Typography>
           
           <EnhancedFileUpload
             onFileSelect={handleFileSelect}
-            selectedFiles={formData.comboImage ? [formData.comboImage] : []}
+            selectedFiles={formData.comboImages || null}
+            onFileDelete={handleFileDelete}
             maxSize={10}
             allowedTypes={['image/jpeg', 'image/jpg', 'image/png']}
+            onImagePress={handleImagePress}
           />
 
-          <Typography variant="textXs" style={styles.helpText}>
+          {/* <Typography variant="textXs" style={styles.helpText}>
             Current images are auto generated from the products, however you can reupload to replace them
-          </Typography>
+          </Typography> */}
         </View>
       </ScrollView>
 
@@ -92,13 +124,13 @@ const ComboDetailsStep: React.FC<ComboDetailsStepProps> = ({
             variant="outline"
             style={styles.button}
           />
-          <Button
+          {/* <Button
             title="Previous"
             onPress={() => {}}
             variant="outline"
             style={styles.button}
             disabled
-          />
+          /> */}
           <Button
             title="Next"
             onPress={handleNext}
@@ -106,6 +138,14 @@ const ComboDetailsStep: React.FC<ComboDetailsStepProps> = ({
           />
         </View>
       </View>
+
+      {/* Image Gallery Modal */}
+      <ImageGalleryModal
+        visible={galleryVisible}
+        images={galleryImages}
+        initialIndex={galleryInitialIndex}
+        onClose={() => setGalleryVisible(false)}
+      />
     </View>
   );
 };

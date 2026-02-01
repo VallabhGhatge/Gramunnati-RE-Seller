@@ -154,7 +154,11 @@ const ProductBusinessInfoForm: React.FC = () => {
         if (gstError) {
             validationErrors.gstNumber = gstError;
         }
-        // udyogAadharCertificate is now optional, so no validation needed
+        
+        // udyogAadharCertificate is mandatory
+        if (!selectedUdyogAadharFile || selectedUdyogAadharFile.length === 0) {
+            validationErrors.udyogAadharCertificate = 'Udyog Aadhar certificate is required';
+        }
         
         if (Object.keys(validationErrors).length > 0) {
             setFieldErrors(validationErrors);
@@ -168,17 +172,15 @@ const ProductBusinessInfoForm: React.FC = () => {
                 formData.append('gstNumber', gstNumber);
             }
             
-            // udyogAadharCertificate is now optional
-            if (selectedUdyogAadharFile && selectedUdyogAadharFile.length > 0) {
-                const file = selectedUdyogAadharFile[0];
-                const fileExtension = file.type === 'application/pdf' ? '.pdf' : 
-                                     file.type?.includes('image') ? (file.type.includes('jpeg') || file.type.includes('jpg') ? '.jpg' : '.png') : '.pdf';
-                formData.append('udyogAadharCertificate', {
-                    uri: file.uri,
-                    type: file.type || 'application/pdf',
-                    name: `udyog_aadhar_certificate${fileExtension}`,
-                });
-            }
+            // udyogAadharCertificate is mandatory - validation ensures it exists
+            const file = selectedUdyogAadharFile![0];
+            const fileExtension = file.type === 'application/pdf' ? '.pdf' : 
+                                 file.type?.includes('image') ? (file.type.includes('jpeg') || file.type.includes('jpg') ? '.jpg' : '.png') : '.pdf';
+            formData.append('udyogAadharCertificate', {
+                uri: file.uri,
+                type: file.type || 'application/pdf',
+                name: `udyog_aadhar_certificate${fileExtension}`,
+            });
         
             // gstCertificate is optional
             if (selectedGstFile && selectedGstFile.length > 0) {
@@ -223,15 +225,15 @@ const ProductBusinessInfoForm: React.FC = () => {
     };
 
     // Check if all required fields are filled and valid
-    // udyogAadharCertificate and gstCertificate are now optional
+    // udyogAadharCertificate is mandatory, gstCertificate is optional
     const isFormValid = udyogAadhar.trim() !== '' &&
-        gstNumber.trim() !== '' &&
         !fieldErrors.udyogAadhar &&
         !fieldErrors.gstNumber &&
         !fieldErrors.udyogAadharCertificate &&
         !fieldErrors.gstCertificate &&
-        // Only check upload progress if a file is selected
-        (!selectedUdyogAadharFile || udyogAadharUploadProgress >= 100);
+        // Udyog Aadhar certificate is mandatory
+        selectedUdyogAadharFile && selectedUdyogAadharFile.length > 0 &&
+        udyogAadharUploadProgress >= 100;
 
     return (
         <KeyboardAvoidingView
@@ -277,7 +279,7 @@ const ProductBusinessInfoForm: React.FC = () => {
                         keyboardType="numeric"
                     />
 
-                    <Typography variant="textSm" style={styles.fileUploadLabel}>{t('Upload udyog aadhar certificate')} (Optional)</Typography>
+                    <Typography variant="textSm" style={styles.fileUploadLabel}>{t('Upload udyog aadhar certificate')}</Typography>
                     <View style={styles.uploadContainer}>
                         <FileUpload
                             onFileSelect={handleUdyogAadharFileSelect}
@@ -293,7 +295,7 @@ const ProductBusinessInfoForm: React.FC = () => {
                         )}
                     </View>
 
-                    <Typography variant="textSm" style={styles.label}>{t('GST number')}</Typography>
+                    <Typography variant="textSm" style={styles.label}>{t('GST number')} (Optional)</Typography>
                     <Input
                         value={gstNumber}
                         onChangeText={handleGSTNumberChange}

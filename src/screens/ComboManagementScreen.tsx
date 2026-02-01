@@ -79,6 +79,10 @@ const ComboManagementScreen = () => {
     return `${price.toLocaleString()}`;
   };
 
+  const handleViewDetails = (comboId: number) => {
+    (navigation as any).navigate('ComboDetail', { comboId });
+  };
+
   const renderComboCard = ({ item }: { item: Combo }) => {
     const isActive = item.isActive;
     const startDate = item.comboValidity?.[0]?.startDate;
@@ -90,6 +94,23 @@ const ComboManagementScreen = () => {
     // Use combo files for image, fallback to first combo item's fileUrl if no combo files
     const comboImage = item.comboFiles?.[0]?.url || item.comboItems?.[0]?.fileUrl || '';
 
+    // Expand combo items: if a product has multiple variants, show each variant as a separate product
+    const expandedProducts = item.comboItems?.flatMap(comboItem => {
+      const variants = comboItem.product?.variants || [];
+      // If product has 2 or more variants, show each variant as separate product
+      if (variants.length >= 2) {
+        return variants.map(variant => ({
+          name: `${comboItem.product.productName} (${variant.variantName})`,
+          quantity: '1 Qty.'
+        }));
+      }
+      // If product has 1 or no variants, show as single product
+      return [{
+        name: `${comboItem.product.productName}${variants[0]?.variantName ? ` (${variants[0].variantName})` : ''}`,
+        quantity: '1 Qty.'
+      }];
+    }) || [];
+
     return (
       <ProductCard
         status="View Details"
@@ -97,21 +118,19 @@ const ComboManagementScreen = () => {
         subtitle={
           startDate && endDate
             ? `${formatDate(startDate)} - ${formatDate(endDate)}`
-            : 'No date range'
+            : t('profile.noDateRange') || 'No date range'
         }
         image={comboImage}
         badge={{
-          text: isActive ? 'Active Combo' : 'Inactive Combo',
+          text: isActive ? t('profile.activeCombo') : t('profile.inactiveCombo'),
           color: isActive ? '#10B981' : '#EF4444'
         }}
         originalPrice={totalOriginalPrice}
         price={formatPrice(comboPrice)}
         discount={`${discount}% OFF`}
         showProducts={true}
-        products={item.comboItems?.map(comboItem => ({
-          name: `${comboItem.product.productName} (${comboItem.product.variants.find(v => v.id === comboItem.variantId)?.variantName || 'Default'})`,
-          quantity: '1 Qty.'
-        }))}
+        products={expandedProducts}
+        onPress={() => handleViewDetails(item.id)}
       />
     );
   };

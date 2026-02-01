@@ -16,7 +16,7 @@ export interface ComboFormData {
   // Step 1: Combo Details
   comboName: string;
   description: string;
-  comboImage?: any;
+  comboImages?: any[] | null;
 
   // Step 2: Products
   selectedProducts: Array<{
@@ -47,7 +47,7 @@ const CreateComboScreen = () => {
   const [formData, setFormData] = useState<ComboFormData>({
     comboName: '',
     description: '',
-    comboImage: null,
+    comboImages: null,
     selectedProducts: [],
     totalOriginalPrice: 0,
     comboPercent: 0,
@@ -121,7 +121,7 @@ const CreateComboScreen = () => {
         comboName: formData.comboName,
         comboPrice: formData.comboPrice,
         description: formData.description,
-        files: formData.comboImage ? [formData.comboImage] : [],
+        files: formData.comboImages && formData.comboImages.length > 0 ? formData.comboImages : [],
       };
 
       await createCombo(comboData).unwrap();

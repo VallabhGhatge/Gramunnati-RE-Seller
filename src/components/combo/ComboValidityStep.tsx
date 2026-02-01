@@ -177,9 +177,14 @@ const ComboValidityStep: React.FC<ComboValidityStepProps> = ({
         open={showStartDatePicker}
         date={formData.startDate || new Date()}
         mode="date"
+        minimumDate={new Date()} // Restrict to today and onwards
         onConfirm={(date) => {
           setShowStartDatePicker(false);
           updateFormData({ startDate: date });
+          // If end date is before new start date, reset end date
+          if (formData.endDate && formData.endDate < date) {
+            updateFormData({ endDate: null, endTime: null });
+          }
         }}
         onCancel={() => setShowStartDatePicker(false)}
       />
@@ -199,8 +204,9 @@ const ComboValidityStep: React.FC<ComboValidityStepProps> = ({
       <DatePicker
         modal
         open={showEndDatePicker}
-        date={formData.endDate || new Date()}
+        date={formData.endDate || (formData.startDate || new Date())}
         mode="date"
+        minimumDate={formData.startDate || new Date()} // Restrict to start date or today, whichever is later
         onConfirm={(date) => {
           setShowEndDatePicker(false);
           updateFormData({ endDate: date });

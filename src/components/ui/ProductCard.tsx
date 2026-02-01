@@ -36,6 +36,7 @@ interface ProductCardProps {
     quantity: string;
   }>;
   onImagePress?: () => void;
+  onPress?: () => void;
 }
 
 const ProductCard: React.FC<ProductCardProps> = ({
@@ -58,6 +59,7 @@ const ProductCard: React.FC<ProductCardProps> = ({
   showProducts = false,
   products = [],
   onImagePress,
+  onPress,
 }) => {
   const { t } = useTranslation();
   const formatPrice = (amount: number) => {
@@ -116,8 +118,11 @@ const ProductCard: React.FC<ProductCardProps> = ({
     );
   };
 
+  const CardWrapper = onPress ? TouchableOpacity : View;
+  const cardProps = onPress ? { onPress, activeOpacity: 0.7 } : {};
+
   return (
-    <View style={[styles.container, style]}>
+    <CardWrapper style={[styles.container, style]} {...cardProps}>
       {/* Product Image Section */}
       <View style={styles.imageContainer}>
         {image ? (
@@ -266,7 +271,7 @@ const ProductCard: React.FC<ProductCardProps> = ({
           )}
         </View>
       )}
-    </View>
+    </CardWrapper>
   );
 };
 
@@ -378,8 +383,8 @@ const styles = StyleSheet.create({
   },
   toggleButton: {
     position: 'absolute',
-    bottom: 6,
-    right: 6,
+    bottom: 0,
+    right: 0,
     paddingHorizontal: 8,
     paddingVertical: 6,
     borderRadius: 6,

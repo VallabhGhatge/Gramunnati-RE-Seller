@@ -108,19 +108,19 @@ const PricingOfferStep: React.FC<PricingOfferStepProps> = ({
           />
         </View>
 
-
-
         {/* You Save */}
-        {/* <View style={styles.inputContainer}>
-          <Typography variant="textSm" style={styles.label}>
-            You save
-          </Typography>
-          <View style={[styles.input, styles.disabledInput]}>
-            <Typography variant="textMd" style={styles.disabledInputText}>
-              {formatPrice(savings)}
-            </Typography>
+        {formData.comboPercent > 0 && savings > 0 && (
+          <View style={styles.inputContainer}>
+            <View style={styles.savingsContainer}>
+              <Typography variant="textSm" style={styles.savingsLabel}>
+                You saved
+              </Typography>
+              <Typography variant="textMd" style={styles.savingsAmount}>
+                {formatPrice(savings)}
+              </Typography>
+            </View>
           </View>
-        </View> */}
+        )}
 
 
 
@@ -263,6 +263,25 @@ const styles = StyleSheet.create({
   },
   button: {
     flex: 1,
+  },
+  savingsContainer: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    backgroundColor: theme.colors.success[50],
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: theme.colors.success[200],
+  },
+  savingsLabel: {
+    color: theme.colors.gray[700],
+    fontWeight: '500',
+  },
+  savingsAmount: {
+    color: theme.colors.success[700],
+    fontWeight: '700',
   },
 });
 

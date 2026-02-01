@@ -1,7 +1,7 @@
 import React from 'react';
-import { View, Text, Image, ScrollView, StyleSheet, TouchableOpacity } from 'react-native';
+import { View, Text, Image, ScrollView, StyleSheet, TouchableOpacity, Alert } from 'react-native';
 import { useRoute } from '@react-navigation/native';
-import { useGetOrderByIdQuery } from '../redux/apis/seller.api';
+import { useGetOrderByIdQuery, useUpdateOrderStatusMutation } from '../redux/apis/seller.api';
 import theme from '../theme';
 import { Divider } from 'react-native-paper';
 import Typography from '../components/ui/Typography';
@@ -22,7 +22,33 @@ const OrderDetailsScreen = () => {
   const route = useRoute<any>();
   const orderId = route.params?.orderId as string;
   const { data, isLoading } = useGetOrderByIdQuery({ orderId });
+  const [updateOrderStatus, { isLoading: isUpdating }] = useUpdateOrderStatusMutation();
   const order = data?.r?.data;
+  const orderStatus = order?.status?.current;
+
+  const handleDispatch = async () => {
+    try {
+      await updateOrderStatus({
+        orderId,
+        status: 'DISPATCHED',
+      }).unwrap();
+      
+      Alert.alert(t('Success'), t('Order dispatched successfully'), [
+        {
+          text: t('OK'),
+          onPress: () => {
+            NavigationService.navigate('MainTabs', { screen: 'Orders' });
+          },
+        },
+      ]);
+    } catch (error: any) {
+      console.error('❌ Dispatch order error:', error);
+      Alert.alert(
+        t('Error'),
+        error?.data?.s?.m || error?.message || t('Failed to dispatch order')
+      );
+    }
+  };
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
@@ -111,12 +137,29 @@ const OrderDetailsScreen = () => {
       )}
 
       {/* Sticky bottom action bar */}
-      <View style={styles.footer}>
-        <View style={styles.footerRow}>
-          <Button title={t('Generate Label')} variant="primary" style={styles.footerButton} onPress={() => {}} />
-          <Button title={t('Print Invoice')} variant="outline" style={styles.footerButton} onPress={() => {}} />
-        </View>
-      </View>
+      {!isLoading && order && (
+        <>
+          {orderStatus === 'PLACED' ? (
+            <View style={styles.footer}>
+              <Button
+                title={t('Dispatch')}
+                variant="primary"
+                style={styles.footerButtonSingle}
+                onPress={handleDispatch}
+                disabled={isUpdating}
+                loading={isUpdating}
+              />
+            </View>
+          ) : (
+            <View style={styles.footer}>
+              <View style={styles.footerRow}>
+                <Button title={t('Generate Label')} variant="primary" style={styles.footerButton} onPress={() => {}} />
+                <Button title={t('Print Invoice')} variant="outline" style={styles.footerButton} onPress={() => {}} />
+              </View>
+            </View>
+          )}
+        </>
+      )}
     </SafeAreaView>
   );
 };
@@ -158,6 +201,9 @@ const styles = StyleSheet.create({
   },
   footerButton: {
     flex: 1
+  },
+  footerButtonSingle: {
+    width: '100%'
   },
 });
 

@@ -117,76 +117,36 @@ const OfferManagementScreen = () => {
     return `${price.toLocaleString()}`;
   };
 
+  const handleViewDetails = (offerId: number) => {
+    (navigation as any).navigate('OfferDetail', { offerId });
+  };
+
   const renderOfferCard = ({ item }: { item: Offer }) => {
     const isActive = item.isActive;
     const startDate = item.startAt;
     const endDate = item.endAt;
+    const offerImage = item.variant?.variantFiles?.[0]?.url || '';
 
     return (
-      // <View style={styles.offerCard}>
-      //   <View style={styles.offerHeader}>
-      //     <View style={styles.productImage}>
-      //       {/* Product image placeholder */}
-      //       <View style={styles.imagePlaceholder} />
-      //     </View>
-          
-      //     <View style={styles.offerInfo}>
-      //       <View style={styles.statusContainer}>
-      //         <View style={[styles.statusDot, { backgroundColor: isActive ? '#10B981' : '#EF4444' }]} />
-      //         <Typography variant="textSm" style={[styles.statusText, { color: isActive ? '#10B981' : '#EF4444' }]}>
-      //           {isActive ? 'Active Offer' : 'Inactive Offer'}
-      //         </Typography>
-      //       </View>
-            
-      //       <Typography variant="textMd" style={styles.offerTitle}>
-      //         {item.product?.productName || 'Unknown Product'} | {item.discountValue}% Discount
-      //       </Typography>
-            
-      //       <Typography variant="textSm" style={styles.offerDuration}>
-      //         {startDate && endDate ? `${formatDate(startDate)} - ${formatDate(endDate)}` : 'No date range'}
-      //       </Typography>
-            
-      //       <View style={styles.priceContainer}>
-      //         <Typography variant="textMd" style={styles.offerPrice}>
-      //           {formatPrice(item.offerPrice)}
-      //         </Typography>
-      //         <Typography variant="textSm" style={styles.originalPrice}>
-      //           {formatPrice(item.originalPrice)}
-      //         </Typography>
-      //       </View>
-      //     </View>
-          
-      //     <TouchableOpacity
-      //       style={[
-      //         styles.actionButton,
-      //         { backgroundColor: isActive ? '#EF4444' : '#10B981' }
-      //       ]}
-      //       onPress={() => handleToggleOfferStatus(item)}
-      //       disabled={isTogglingStatus}
-      //     >
-      //       <Typography variant="textSm" style={styles.actionButtonText}>
-      //         {isActive ? 'Deactivate' : 'Activate'}
-      //       </Typography>
-      //     </TouchableOpacity>
-      //   </View>
-      // </View>
       <ProductCard
-        status={isActive ? 'Deactivate' : 'Activate'}
+        status="View Details"
         title={`${item.product?.productName || 'Unknown Product'} | ${item.discountValue}% Discount`}
         subtitle={
           startDate && endDate
             ? `${formatDate(startDate)} - ${formatDate(endDate)}`
-            : 'No date range'
+            : t('profile.noDateRange') || 'No date range'
         }
-        image={item.variant.variantFiles[0].url}
+        image={offerImage}
         badge={{
-          text: isActive ? 'Active Offer' : 'Inactive Offer',
+          text: isActive ? t('profile.activeOffer') : t('profile.inactiveOffer'),
           color: isActive ? '#10B981' : '#EF4444'
         }}
         originalPrice={item.originalPrice}
         price={formatPrice(item.offerPrice)}
+        discount={`${item.discountValue}% OFF`}
         isActive={isActive}
         onToggleStatus={() => handleToggleOfferStatus(item)}
+        onPress={() => handleViewDetails(item.id)}
       />
     );
   };

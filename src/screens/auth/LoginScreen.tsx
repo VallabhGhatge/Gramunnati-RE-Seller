@@ -89,19 +89,18 @@ const LoginScreen = () => {
               loading={isLoading}
             />
 
-            <View style={styles.dividerRow}>
+            {/* <View style={styles.dividerRow}>
               <View style={styles.divider} />
               <Text style={styles.orText}>{t('common.or')}</Text>
               <View style={styles.divider} />
-            </View>
+            </View> */}
 
-            <Button
-              // disabled
+            {/* <Button
               title={t('auth.signupWithGoogle')}
-              onPress={() => {/* handle Google sign in */ }}
+              onPress={() => {}}
               variant='outline'
               startIcon={<Image source={require('../../assets/icons/google.png')} style={{ width: 24, height: 24}} />}
-            />
+            /> */}
           </View>
         </View>
       </TouchableWithoutFeedback>

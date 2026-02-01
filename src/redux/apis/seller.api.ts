@@ -10,7 +10,8 @@ export type RevenueFilter =
   | 'CURRENT_MONTH' 
   | 'LAST_MONTH' 
   | 'CURRENT_YEAR' 
-  | 'LAST_YEAR';
+  | 'LAST_YEAR'
+  | 'CUSTOM_DATE';
 
 export interface RevenueGraphMeta {
   currency: string;
@@ -40,17 +41,32 @@ export interface RevenueGraphResponse {
 
 export interface RevenueGraphParams {
   filter?: RevenueFilter;
+  startDate?: string; // ISO date string (YYYY-MM-DD)
+  endDate?: string; // ISO date string (YYYY-MM-DD)
 }
 
 export const sellerApi = createApi({
   reducerPath: 'sellerApi',
   baseQuery: baseQueryWithLogout,
-  tagTypes: ['Revenue'],
+  tagTypes: ['Revenue', 'Order'],
   endpoints: (builder) => ({
     getRevenueGraph: builder.query<RevenueGraphResponse, RevenueGraphParams>({
       query: (params) => {
         const filter = params.filter || 'CURRENT_MONTH';
-        const url = `/revenue-graph?filter=${filter}`;
+        const searchParams = new URLSearchParams();
+        searchParams.append('filter', filter);
+        
+        // Add startDate and endDate for CUSTOM_DATE filter
+        if (filter === 'CUSTOM_DATE') {
+          if (params.startDate) {
+            searchParams.append('startDate', params.startDate);
+          }
+          if (params.endDate) {
+            searchParams.append('endDate', params.endDate);
+          }
+        }
+        
+        const url = `/revenue-graph?${searchParams.toString()}`;
         
         console.log('🔵 Get Revenue Graph Request:', url);
         return {
@@ -75,10 +91,24 @@ export const sellerApi = createApi({
     // Products count (active/inactive)
     getProductsCount: builder.query<
       { md: any; r: { data: { totalProducts: number } }; s: { s: boolean; m: string; c: number } },
-      { filter?: RevenueFilter; isActive: boolean }
+      { filter?: RevenueFilter; isActive: boolean; startDate?: string; endDate?: string }
     >({
-      query: ({ filter = 'CURRENT_MONTH', isActive }) => {
-        const url = `/products/count?filter=${filter}&isActive=${isActive}`;
+      query: ({ filter = 'CURRENT_MONTH', isActive, startDate, endDate }) => {
+        const searchParams = new URLSearchParams();
+        searchParams.append('filter', filter);
+        searchParams.append('isActive', String(isActive));
+        
+        // Add startDate and endDate for CUSTOM_DATE filter
+        if (filter === 'CUSTOM_DATE') {
+          if (startDate) {
+            searchParams.append('startDate', startDate);
+          }
+          if (endDate) {
+            searchParams.append('endDate', endDate);
+          }
+        }
+        
+        const url = `/products/count?${searchParams.toString()}`;
         console.log('🔵 Get Products Count Request:', url);
         return {
           url,
@@ -93,10 +123,23 @@ export const sellerApi = createApi({
     // Orders count
     getOrdersCount: builder.query<
       { md: any; r: { data: { totalOrders: number } }; s: { s: boolean; m: string; c: number } },
-      { filter?: RevenueFilter }
+      { filter?: RevenueFilter; startDate?: string; endDate?: string }
     >({
-      query: ({ filter = 'CURRENT_MONTH' }) => {
-        const url = `/orders/count?filter=${filter}`;
+      query: ({ filter = 'CURRENT_MONTH', startDate, endDate }) => {
+        const searchParams = new URLSearchParams();
+        searchParams.append('filter', filter);
+        
+        // Add startDate and endDate for CUSTOM_DATE filter
+        if (filter === 'CUSTOM_DATE') {
+          if (startDate) {
+            searchParams.append('startDate', startDate);
+          }
+          if (endDate) {
+            searchParams.append('endDate', endDate);
+          }
+        }
+        
+        const url = `/orders/count?${searchParams.toString()}`;
         console.log('🔵 Get Orders Count Request:', url);
         return {
           url,
@@ -127,6 +170,7 @@ export const sellerApi = createApi({
           headers: { 'accept': '*/*' },
         };
       },
+      providesTags: ['Order'],
     }),
 
     // Order details
@@ -142,6 +186,47 @@ export const sellerApi = createApi({
           method: 'GET',
           headers: { 'accept': '*/*' },
         };
+      },
+      providesTags: (result, error, { orderId }) => [{ type: 'Order', id: orderId }],
+    }),
+
+    // Update order status
+    updateOrderStatus: builder.mutation<
+      { md: any; r: { data: any }; s: { s: boolean; m: string; c: number } },
+      { orderId: string; status: string; trackingId?: string }
+    >({
+      query: ({ orderId, status, trackingId }) => {
+        const url = `/orders/${orderId}/status`;
+        const requestBody = {
+          md: {
+            trackingId: trackingId || Date.now().toString(),
+          },
+          r: {
+            status,
+          },
+        };
+        console.log('🔵 Update Order Status Request:', url, requestBody);
+        return {
+          url,
+          method: 'PATCH',
+          headers: {
+            'accept': '*/*',
+            'Content-Type': 'application/json',
+          },
+          body: requestBody,
+        };
+      },
+      invalidatesTags: (result, error, { orderId }) => [
+        { type: 'Order', id: orderId },
+        'Order',
+      ],
+      async onQueryStarted(_, { queryFulfilled }) {
+        try {
+          const { data } = await queryFulfilled;
+          console.log('✅ Update Order Status Response:', JSON.stringify(data, null, 2));
+        } catch (error) {
+          console.error('❌ Update Order Status Error:', error);
+        }
       },
     }),
 
@@ -210,5 +295,6 @@ export const {
   useGetOrderByIdQuery,
   useGetEnquiriesCountQuery,
   useActivateToggleAllMutation,
+  useUpdateOrderStatusMutation,
 } = sellerApi;
 

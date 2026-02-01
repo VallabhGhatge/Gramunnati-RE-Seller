@@ -228,7 +228,7 @@ export const authApi = createApi({
 export const testConnectivity = async () => {
   try {
     console.log('🔍 Testing connectivity to server...');
-    const response = await fetch('http://13.233.246.102:3000/auth/send-otp', {
+    const response = await fetch('https://bedev-gramunnati.4mindia.com/auth/send-otp', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',

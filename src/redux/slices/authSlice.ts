@@ -31,6 +31,14 @@ interface UserData {
     accountNo: string;
     ifsc: string;
     bankName: string;
+    cancelledCheque?: {
+      id: number;
+      type: string;
+      name: string | null;
+      url: string;
+      uploadedBy: number;
+      createdAt: string;
+    };
   };
   shopTimings: Array<{
     day: string;

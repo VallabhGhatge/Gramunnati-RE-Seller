@@ -4,7 +4,7 @@ import { triggerLogout } from '../../context/AuthContext';
 
 // Create the base query for auth endpoints
 const authBaseQuery = fetchBaseQuery({
-  baseUrl: 'http://13.233.246.102:3000', // Using IP instead of domain for emulator compatibility
+  baseUrl: 'https://bedev-gramunnati.4mindia.com', // Using IP instead of domain for emulator compatibility
   prepareHeaders: (headers) => {
     const token = storage.getString('accessToken');
     if (token) {
@@ -16,7 +16,7 @@ const authBaseQuery = fetchBaseQuery({
 
 // Create the base query for seller endpoints
 const sellerBaseQuery = fetchBaseQuery({
-  baseUrl: 'http://13.233.246.102:3000/seller', // Using IP instead of domain for emulator compatibility
+  baseUrl: 'https://bedev-gramunnati.4mindia.com/seller', // Using IP instead of domain for emulator compatibility
   prepareHeaders: (headers) => {
     const token = storage.getString('accessToken');
     if (token) {
@@ -40,8 +40,8 @@ export const baseQueryWithLogout: BaseQueryFn<
   
   // Log the full URL and request details
   const baseUrl = isAuthEndpoint 
-    ? 'http://13.233.246.102:3000'
-    : 'http://13.233.246.102:3000/seller';
+    ? 'https://bedev-gramunnati.4mindia.com'
+    : 'https://bedev-gramunnati.4mindia.com/seller';
   
   const fullUrl = `${baseUrl}${url}`;
   const method = typeof args === 'string' ? 'GET' : args.method || 'GET';

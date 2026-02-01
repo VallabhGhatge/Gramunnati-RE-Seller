@@ -58,6 +58,10 @@ const ProfileScreen = () => {
     NavigationService.navigate('BankDetails');
   };
 
+  const handleCategoryLicenses = () => {
+    NavigationService.navigate('CategoryLicenses');
+  };
+
   const handleOfferManagement = () => {
     NavigationService.navigate('OfferManagement');
   };
@@ -170,6 +174,12 @@ const ProfileScreen = () => {
             icon={BankDetailsIcon}
             title={t('profile.bankDetails')}
             onPress={handleBankDetails}
+          />
+
+          <ProfileSectionItem
+            icon={TermsIcon}
+            title={t('profile.categoryLicenses') || 'Category / Licenses'}
+            onPress={handleCategoryLicenses}
           />
 
           <ProfileSectionItem

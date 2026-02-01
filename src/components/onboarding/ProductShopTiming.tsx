@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
 import { ScrollView, StyleSheet, View, TouchableOpacity, Modal, Platform } from 'react-native'
+import { useColorScheme } from 'nativewind'
 import Logo1 from '../../assets/icons/Logo1'
 import Typography from '../ui/Typography'
 import theme from '../../theme'
@@ -22,6 +23,8 @@ interface DayTiming {
 
 function ProductShopTiming({ sellerType }: ProductShopTimingProps) {
     const { t } = useTranslation();
+    const { colorScheme } = useColorScheme();
+    const isDarkMode = colorScheme === 'dark';
     const [saveOperatingHours, { isLoading }] = useSaveOperatingHoursMutation();
     const daysOfWeek = [
         'SUNDAY',
@@ -216,12 +219,13 @@ function ProductShopTiming({ sellerType }: ProductShopTimingProps) {
                                         onRequestClose={() => setShowOpening(null)}
                                     >
                                         <View style={styles.modalOverlay}>
-                                            <View style={styles.pickerContainer}>
+                                            <View style={[styles.pickerContainer, isDarkMode && styles.pickerContainerDark]}>
                                                 <DatePicker
                                                     mode="time"
                                                     date={dayTimings[idx].openingTime}
                                                     onDateChange={(date) => updateDayTiming(idx, 'openingTime', date)}
                                                     locale={Platform.OS === 'ios' ? undefined : 'en'}
+                                                    theme={isDarkMode ? 'dark' : 'light'}
                                                 />
                                                 <TouchableOpacity onPress={() => setShowOpening(null)} style={styles.doneButton}>
                                                     <Typography variant="textMd" style={{ color: theme.colors.primary[600] }}>{t('Done')}</Typography>
@@ -251,12 +255,13 @@ function ProductShopTiming({ sellerType }: ProductShopTimingProps) {
                                         onRequestClose={() => setShowClosing(null)}
                                     >
                                         <View style={styles.modalOverlay}>
-                                            <View style={styles.pickerContainer}>
+                                            <View style={[styles.pickerContainer, isDarkMode && styles.pickerContainerDark]}>
                                                 <DatePicker
                                                     mode="time"
                                                     date={dayTimings[idx].closingTime}
                                                     onDateChange={(date) => updateDayTiming(idx, 'closingTime', date)}
                                                     locale={Platform.OS === 'ios' ? undefined : 'en'}
+                                                    theme={isDarkMode ? 'dark' : 'light'}
                                                 />
                                                 <TouchableOpacity onPress={() => setShowClosing(null)} style={styles.doneButton}>
                                                     <Typography variant="textMd" style={{ color: theme.colors.primary[600] }}>{t('Done')}</Typography>
@@ -403,6 +408,9 @@ const styles = StyleSheet.create({
         padding: 16,
         alignItems: 'center',
         width: '80%',
+    },
+    pickerContainerDark: {
+        backgroundColor: '#1f2937',
     },
     doneButton: {
         marginTop: 16,

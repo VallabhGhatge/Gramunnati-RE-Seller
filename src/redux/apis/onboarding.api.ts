@@ -229,7 +229,7 @@ export const onboardingApi = createApi({
       query: (formData) => {
         console.log('🔵 Upload Certificate Request');
         return {
-          url: 'http://ec2-13-233-246-102.ap-south-1.compute.amazonaws.com:3000/files/upload-certificate',
+          url: 'https://bedev-gramunnati.4mindia.com/files/upload-certificate',
           method: 'POST',
           body: formData,
           // Don't set Content-Type header, it will be set automatically for FormData
@@ -273,7 +273,7 @@ export const onboardingApi = createApi({
       query: (pincode) => {
         console.log('🔵 Check Pincode Serviceability Request:', pincode);
         return {
-          url: `http://ec2-13-233-246-102.ap-south-1.compute.amazonaws.com:3000/pincodes/${pincode}/check`,
+          url: `https://bedev-gramunnati.4mindia.com/pincodes/${pincode}/check`,
           method: 'GET',
           headers: {
             'accept': '*/*',
@@ -294,7 +294,7 @@ export const onboardingApi = createApi({
       query: (pincode) => {
         console.log('🔵 Get Pincode Details Request:', pincode);
         return {
-          url: `http://ec2-13-233-246-102.ap-south-1.compute.amazonaws.com:3000/pincodes/${pincode}/validate`,
+          url: `https://bedev-gramunnati.4mindia.com/pincodes/${pincode}/validate`,
           method: 'GET',
           headers: {
             'accept': '*/*',
@@ -307,6 +307,48 @@ export const onboardingApi = createApi({
           console.log('✅ Get Pincode Details Response:', JSON.stringify(data, null, 2));
         } catch (error) {
           console.error('❌ Get Pincode Details Error:', error);
+        }
+      },
+    }),
+
+    getProductCategories: builder.query<{ r: { data: Array<{ id: number; name: string; createdAt: string; updatedAt: string; deletedAt: string | null }> }, s: { s: boolean, m: string, c: number } }, void>({
+      query: () => {
+        console.log('🔵 Get Product Categories Request');
+        return {
+          url: '/product-category/system/list',
+          method: 'GET',
+          headers: {
+            'accept': '*/*',
+          },
+        };
+      },
+      async onQueryStarted(_, { queryFulfilled }) {
+        try {
+          const { data } = await queryFulfilled;
+          console.log('✅ Get Product Categories Response:', JSON.stringify(data, null, 2));
+        } catch (error) {
+          console.error('❌ Get Product Categories Error:', error);
+        }
+      },
+    }),
+
+    getMyCategories: builder.query<any, void>({
+      query: () => {
+        console.log('🔵 Get My Categories Request');
+        return {
+          url: '/product-category/my/list',
+          method: 'GET',
+          headers: {
+            'accept': '*/*',
+          },
+        };
+      },
+      async onQueryStarted(_, { queryFulfilled }) {
+        try {
+          const { data } = await queryFulfilled;
+          console.log('✅ Get My Categories Response:', JSON.stringify(data, null, 2));
+        } catch (error) {
+          console.error('❌ Get My Categories Error:', error);
         }
       },
     }),
@@ -327,4 +369,6 @@ export const {
   useSaveClinicDetailsMutation,
   useCheckPincodeServiceabilityQuery,
   useGetPincodeDetailsQuery,
+  useGetProductCategoriesQuery,
+  useGetMyCategoriesQuery,
 } = onboardingApi; 

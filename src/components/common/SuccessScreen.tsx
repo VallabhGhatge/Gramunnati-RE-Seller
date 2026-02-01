@@ -61,6 +61,7 @@ const SuccessScreen: React.FC = () => {
         <View style={styles.contentContainer}>
           <View style={styles.iconWrapper}>
             <SuccessIcon />
+            <Typography>HRUSHI</Typography>
           </View>
           <Typography variant="displaySm" style={styles.title}>{t(title)}</Typography>
           {subtitle && <Typography variant="textSm" style={styles.subtitle}>{t(subtitle)}</Typography>}

@@ -10,7 +10,6 @@ import { NavigationService } from '../utils/NavigationService'
 import { Divider } from 'react-native-paper'
 import Input from '../components/ui/Input'
 import SearchInput from '../components/ui/SearchInput'
-import { productCategories } from '../components/onboarding/CategoriesForm'
 import Button from '../components/ui/Button'
 import { useDispatch } from 'react-redux'
 import { openSheet } from '../redux/slices/common.slice'
@@ -23,6 +22,12 @@ import { ProductStatusEnum } from '../enums/ProductStatus.enum'
 import { useRoute } from '@react-navigation/native'
 import { MainStackParamList } from '../navigation/MainStackNavigator'
 import type { RouteProp } from '@react-navigation/native'
+import { useGetMyCategoriesQuery } from '../redux/apis/onboarding.api'
+
+// Helper function to format category name (e.g., "SEEDS" -> "Seeds")
+const formatCategoryName = (name: string): string => {
+  return name.charAt(0).toUpperCase() + name.slice(1).toLowerCase();
+};
 
 const AddProductScreen = () => {
   const { t } = useTranslation();
@@ -39,6 +44,19 @@ const AddProductScreen = () => {
   const [originalProductId, setOriginalProductId] = useState<number | null>(null)
   const [productAlreadyCreated, setProductAlreadyCreated] = useState(false)
   const { userData, isUserDataLoaded } = useUserData();
+
+  // Fetch user's categories
+  const { data: myCategoriesResponse, isLoading: isLoadingCategories } = useGetMyCategoriesQuery();
+  
+  // Transform user's categories to match Input component format
+  const userCategories = React.useMemo(() => {
+    const categories = myCategoriesResponse?.r?.data || [];
+    return categories.map((cat: any) => ({
+      key: cat.category,
+      label: formatCategoryName(cat.category),
+      value: cat.category,
+    }));
+  }, [myCategoriesResponse]);
 
   // Initialize form with route params if provided
   useEffect(() => {
@@ -108,13 +126,13 @@ const AddProductScreen = () => {
           <Input
             value={category}
             type="select"
-            options={productCategories.map(({ key, label }) => ({ key, label, value: key }))}
+            options={userCategories}
             onSelect={val => {
               setCategory(val);
             }}
-            placeholder={t('products.selectCategory')}
+            placeholder={isLoadingCategories ? t('common.loading') || 'Loading...' : (userCategories.length === 0 ? t('categories.noCategoriesAvailable') || 'No categories available' : t('products.selectCategory'))}
             style={styles.input}
-            disabled={isCopyingProduct} // Disable during copy operation
+            disabled={isCopyingProduct || isLoadingCategories || userCategories.length === 0} // Disable during copy operation or when loading
           />
         )
       },

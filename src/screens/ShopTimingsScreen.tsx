@@ -3,6 +3,7 @@ import { View, StyleSheet, TouchableOpacity, ScrollView, Modal, Platform, Alert 
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { useTranslation } from 'react-i18next';
+import { useColorScheme } from 'nativewind';
 import { useGetMe } from '../hooks/useGetMe';
 import { useSaveOperatingHoursMutation } from '../redux/apis/onboarding.api';
 import Typography from '../components/ui/Typography';
@@ -21,6 +22,8 @@ interface DayTiming {
 const ShopTimingsScreen = () => {
   const { t } = useTranslation();
   const navigation = useNavigation();
+  const { colorScheme } = useColorScheme();
+  const isDarkMode = colorScheme === 'dark';
   const { userData, refetch } = useGetMe();
   const [saveOperatingHours, { isLoading }] = useSaveOperatingHoursMutation();
   
@@ -232,12 +235,13 @@ const ShopTimingsScreen = () => {
                     onRequestClose={() => setShowOpening(null)}
                   >
                     <View style={styles.modalOverlay}>
-                      <View style={styles.pickerContainer}>
+                      <View style={[styles.pickerContainer, isDarkMode && styles.pickerContainerDark]}>
                         <DatePicker
                           mode="time"
                           date={dayTimings[idx].openingTime}
                           onDateChange={(date) => updateDayTiming(idx, 'openingTime', date)}
                           locale={Platform.OS === 'ios' ? undefined : 'en'}
+                          theme={isDarkMode ? 'dark' : 'light'}
                         />
                         <TouchableOpacity onPress={() => setShowOpening(null)} style={styles.doneButton}>
                           <Typography variant="textMd" style={{ color: theme.colors.primary[600] }}>{t('profile.done')}</Typography>
@@ -267,12 +271,13 @@ const ShopTimingsScreen = () => {
                     onRequestClose={() => setShowClosing(null)}
                   >
                     <View style={styles.modalOverlay}>
-                      <View style={styles.pickerContainer}>
+                      <View style={[styles.pickerContainer, isDarkMode && styles.pickerContainerDark]}>
                         <DatePicker
                           mode="time"
                           date={dayTimings[idx].closingTime}
                           onDateChange={(date) => updateDayTiming(idx, 'closingTime', date)}
                           locale={Platform.OS === 'ios' ? undefined : 'en'}
+                          theme={isDarkMode ? 'dark' : 'light'}
                         />
                         <TouchableOpacity onPress={() => setShowClosing(null)} style={styles.doneButton}>
                           <Typography variant="textMd" style={{ color: theme.colors.primary[600] }}>{t('profile.done')}</Typography>
@@ -423,6 +428,9 @@ const styles = StyleSheet.create({
     padding: 16,
     alignItems: 'center',
     width: '80%',
+  },
+  pickerContainerDark: {
+    backgroundColor: '#1f2937',
   },
   doneButton: {
     marginTop: 16,

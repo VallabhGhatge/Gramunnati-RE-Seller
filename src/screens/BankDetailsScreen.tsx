@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, StyleSheet, TouchableOpacity, ScrollView } from 'react-native';
+import { View, StyleSheet, TouchableOpacity, ScrollView, Linking, Alert, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { useTranslation } from 'react-i18next';
@@ -7,6 +7,9 @@ import { useGetMe } from '../hooks/useGetMe';
 import Typography from '../components/ui/Typography';
 import Input from '../components/ui/Input';
 import BackIcon from '../assets/icons/BackIcon';
+import DocumentIcon from '../components/icons/DocumentIcon';
+import ViewIcon from '../components/icons/ViewIcon';
+import DownloadIcon from '../components/icons/DownloadIcon';
 import theme from '../theme';
 
 const BankDetailsScreen = () => {
@@ -32,6 +35,55 @@ const BankDetailsScreen = () => {
       bankName 
     });
   };
+
+  const handleViewFile = async (url: string) => {
+    try {
+      // Ensure URL has proper protocol
+      let fileUrl = url.trim();
+      if (!fileUrl.startsWith('http://') && !fileUrl.startsWith('https://')) {
+        fileUrl = `https://${fileUrl}`;
+      }
+      
+      // Try to open directly - canOpenURL can be unreliable
+      await Linking.openURL(fileUrl);
+    } catch (error: any) {
+      console.error('Error viewing file:', error);
+      Alert.alert(
+        'Unable to Open File',
+        'Could not open the file. Please check your internet connection or try again later.',
+        [{ text: 'OK' }]
+      );
+    }
+  };
+
+  const handleDownloadFile = async (url: string) => {
+    try {
+      // Ensure URL has proper protocol
+      let fileUrl = url.trim();
+      if (!fileUrl.startsWith('http://') && !fileUrl.startsWith('https://')) {
+        fileUrl = `https://${fileUrl}`;
+      }
+      
+      // For download, we can try to open the URL directly
+      // On mobile browsers, this will trigger download or open in browser
+      await Linking.openURL(fileUrl);
+    } catch (error: any) {
+      console.error('Error downloading file:', error);
+      Alert.alert(
+        'Unable to Download File',
+        'Could not download the file. Please check your internet connection or try again later.',
+        [{ text: 'OK' }]
+      );
+    }
+  };
+
+  const getFileName = (url: string, name: string | null) => {
+    if (name) return name;
+    const fileName = url.split('/').pop() || 'Cancelled_cheque.pdf';
+    return fileName.length > 30 ? fileName.substring(0, 30) + '...' : fileName;
+  };
+
+  const cancelledCheque = userData?.bankDetails?.cancelledCheque;
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
@@ -100,6 +152,37 @@ const BankDetailsScreen = () => {
             style={styles.input}
           />
         </View>
+
+        {/* Cancelled Cheque Field */}
+        {cancelledCheque && (
+          <View style={styles.inputContainer}>
+            <Typography variant="textSm" style={styles.label}>
+              {t('profile.cancelledcheque')}
+            </Typography>
+            <View style={styles.fileContainer}>
+              <View style={styles.fileInfo}>
+                <DocumentIcon size={24} color={theme.colors.error[600]} />
+                <Typography variant="textSm" style={styles.fileName} numberOfLines={1}>
+                  {getFileName(cancelledCheque.url, cancelledCheque.name)}
+                </Typography>
+              </View>
+              <View style={styles.fileActions}>
+                <TouchableOpacity 
+                  style={styles.actionButton}
+                  onPress={() => handleViewFile(cancelledCheque.url)}
+                >
+                  <ViewIcon size={20} color={theme.colors.gray[600]} />
+                </TouchableOpacity>
+                {/* <TouchableOpacity 
+                  style={styles.actionButton}
+                  onPress={() => handleDownloadFile(cancelledCheque.url)}
+                >
+                  <DownloadIcon size={20} color={theme.colors.gray[600]} />
+                </TouchableOpacity> */}
+              </View>
+            </View>
+          </View>
+        )}
       </ScrollView>
     </SafeAreaView>
   );
@@ -154,6 +237,36 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     fontSize: 16,
     backgroundColor: '#fff',
+  },
+  fileContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    borderWidth: 1,
+    borderColor: theme.colors.gray[200],
+    borderRadius: 8,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    backgroundColor: '#fff',
+  },
+  fileInfo: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flex: 1,
+    marginRight: 12,
+  },
+  fileName: {
+    color: theme.colors.gray[800],
+    flex: 1,
+    marginLeft: 12,
+  },
+  fileActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  actionButton: {
+    padding: 4,
+    marginLeft: 8,
   },
 });
 

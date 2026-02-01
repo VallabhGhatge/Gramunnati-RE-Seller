@@ -236,6 +236,92 @@ export interface OffersListResponse {
   };
 }
 
+export interface OfferDetail {
+  id: number;
+  offerId: string;
+  title: string | null;
+  description: string | null;
+  productId: number;
+  variantId: number;
+  sellerId: number;
+  originalPrice: number;
+  discountType: string | null;
+  discountValue: number;
+  offerPrice: number;
+  maxUsageLimit: number;
+  perUserLimit: number;
+  usageCount: number;
+  isActive: boolean;
+  isEnabled: boolean;
+  startAt: string;
+  endAt: string;
+  createdAt: string;
+  updatedAt: string;
+  isDeleted: boolean;
+  dateRanges: Array<{
+    id: number;
+    offerId: number;
+    startAt: string;
+    endAt: string;
+    isEnabled: boolean;
+  }>;
+  product: {
+    id: number;
+    productName: string;
+    category: string;
+    status: string;
+    isActive: boolean;
+    sellerId: number;
+    createdAt: string;
+    updatedAt: string;
+    uploadedAt: string;
+    uploadedBy: string;
+    productCode: string | null;
+    deactivationInfo: any;
+    rejectionInfo: any;
+    productMasterId: number;
+    isDeleted: boolean;
+    multilingualDetails: any[];
+    productFiles: any[];
+  };
+  variant: {
+    id: number;
+    variantName: string;
+    description: string;
+    stock: number;
+    tags: string[];
+    productId: number;
+    createdAt: string;
+    updatedAt: string;
+    isActive: boolean;
+    status: string;
+    price: number;
+    isDeleted: boolean;
+    variantFiles: Array<{
+      id: number;
+      url: string;
+      variantId: number;
+      uploadedAt: string;
+    }>;
+  };
+  files: Array<{
+    id: number;
+    url: string;
+  }>;
+}
+
+export interface OfferDetailResponse {
+  md: any;
+  r: {
+    data: OfferDetail;
+  };
+  s: {
+    s: boolean;
+    m: string;
+    c: number;
+  };
+}
+
 export interface CreateOfferResponse {
   md: any;
   r: {
@@ -260,9 +346,10 @@ export interface ComboItem {
   id: number;
   comboId: number;
   productId: number;
-  variantId: number;
+  variantId: number | null;
   product: Product;
   fileUrl: string;
+  variant?: any;
 }
 
 export interface ComboValidity {
@@ -326,6 +413,18 @@ export interface CreateComboRequest {
 }
 
 export interface CreateComboResponse {
+  md: any;
+  r: {
+    data: Combo;
+  };
+  s: {
+    s: boolean;
+    m: string;
+    c: number;
+  };
+}
+
+export interface ComboDetailResponse {
   md: any;
   r: {
     data: Combo;
@@ -850,6 +949,30 @@ export const productApi = createApi({
       },
     }),
 
+    getOffer: builder.query<OfferDetailResponse, number>({
+      query: (offerId) => {
+        const url = `/offer/${offerId}`;
+        
+        console.log('🔵 Get Offer Request:', url);
+        return {
+          url,
+          method: 'GET',
+          headers: {
+            'accept': '*/*',
+          },
+        };
+      },
+      providesTags: ['Product'],
+      async onQueryStarted(_, { queryFulfilled }) {
+        try {
+          const { data } = await queryFulfilled;
+          console.log('✅ Get Offer Response:', JSON.stringify(data, null, 2));
+        } catch (error) {
+          console.error('❌ Get Offer Error:', error);
+        }
+      },
+    }),
+
     toggleOfferStatus: builder.mutation<CreateOfferResponse, { offerId: number; isActive: boolean }>({
       query: ({ offerId, isActive }) => {
         const request = {
@@ -908,6 +1031,30 @@ export const productApi = createApi({
           console.log('✅ Get Combos Response:', JSON.stringify(data, null, 2));
         } catch (error) {
           console.error('❌ Get Combos Error:', error);
+        }
+      },
+    }),
+
+    getCombo: builder.query<ComboDetailResponse, number>({
+      query: (comboId) => {
+        const url = `/combo/${comboId}`;
+        
+        console.log('🔵 Get Combo Request:', url);
+        return {
+          url,
+          method: 'GET',
+          headers: {
+            'accept': '*/*',
+          },
+        };
+      },
+      providesTags: ['Product'],
+      async onQueryStarted(_, { queryFulfilled }) {
+        try {
+          const { data } = await queryFulfilled;
+          console.log('✅ Get Combo Response:', JSON.stringify(data, null, 2));
+        } catch (error) {
+          console.error('❌ Get Combo Error:', error);
         }
       },
     }),
@@ -983,9 +1130,11 @@ export const {
   useDeleteVariantMutation,
   useToggleVariantStatusMutation,
   useGetOffersQuery,
+  useGetOfferQuery,
   useCreateOfferMutation,
   useToggleOfferStatusMutation,
   useGetCombosQuery,
+  useGetComboQuery,
   useCreateComboMutation,
 } = productApi; 
 

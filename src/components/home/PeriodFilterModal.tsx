@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   Modal,
   View,
@@ -7,8 +7,11 @@ import {
   StyleSheet,
   ScrollView,
   Dimensions,
+  Alert,
+  Platform,
 } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import DatePicker from 'react-native-date-picker';
 import colors from '../../theme/colors';
 import { RevenueFilter } from '../../redux/apis/seller.api';
 
@@ -17,6 +20,7 @@ interface PeriodFilterModalProps {
   onClose: () => void;
   selectedFilter: RevenueFilter;
   onSelectFilter: (filter: RevenueFilter) => void;
+  onCustomDateSelect?: (startDate: Date, endDate: Date) => void;
 }
 
 interface FilterOption {
@@ -29,8 +33,14 @@ const PeriodFilterModal: React.FC<PeriodFilterModalProps> = ({
   onClose,
   selectedFilter,
   onSelectFilter,
+  onCustomDateSelect,
 }) => {
   const { t } = useTranslation();
+  const [showStartDatePicker, setShowStartDatePicker] = useState(false);
+  const [showEndDatePicker, setShowEndDatePicker] = useState(false);
+  const [showDateRangeModal, setShowDateRangeModal] = useState(false);
+  const [startDate, setStartDate] = useState<Date>(new Date());
+  const [endDate, setEndDate] = useState<Date>(new Date());
   
   const filterOptions: FilterOption[] = [
     { value: 'TODAY', labelKey: 'home.today' },
@@ -41,11 +51,51 @@ const PeriodFilterModal: React.FC<PeriodFilterModalProps> = ({
     { value: 'LAST_MONTH', labelKey: 'home.lastMonth' },
     { value: 'CURRENT_YEAR', labelKey: 'home.thisYear' },
     { value: 'LAST_YEAR', labelKey: 'home.lastYear' },
+    { value: 'CUSTOM_DATE', labelKey: 'home.customDateRange' },
   ];
 
   const handleSelect = (filter: RevenueFilter) => {
-    onSelectFilter(filter);
+    if (filter === 'CUSTOM_DATE') {
+      // Open date range selection modal
+      setShowDateRangeModal(true);
+    } else {
+      onSelectFilter(filter);
+      onClose();
+    }
+  };
+
+  const handleStartDateConfirm = (date: Date) => {
+    setStartDate(date);
+    setShowStartDatePicker(false);
+    // Reset end date if it's before start date
+    if (endDate < date) {
+      setEndDate(date);
+    }
+  };
+
+  const handleEndDateConfirm = (date: Date) => {
+    if (date < startDate) {
+      Alert.alert(t('profile.error'), t('home.endDateMustBeAfterStartDate'));
+      return;
+    }
+    setEndDate(date);
+    setShowEndDatePicker(false);
+  };
+
+  const handleApplyCustomDate = () => {
+    if (onCustomDateSelect) {
+      onCustomDateSelect(startDate, endDate);
+    }
+    setShowDateRangeModal(false);
     onClose();
+  };
+
+  const formatDate = (date: Date) => {
+    return date.toLocaleDateString('en-GB', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric'
+    });
   };
 
   return (
@@ -103,6 +153,76 @@ const PeriodFilterModal: React.FC<PeriodFilterModalProps> = ({
           </TouchableOpacity>
         </View>
       </TouchableOpacity>
+
+      {/* Custom Date Range Selection Modal */}
+      <Modal
+        visible={showDateRangeModal}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setShowDateRangeModal(false)}
+      >
+        <View style={styles.dateRangeOverlay}>
+          <View style={styles.dateRangeModal}>
+            <View style={styles.header}>
+              <Text style={styles.title}>{t('home.selectDateRange')}</Text>
+              <TouchableOpacity onPress={() => setShowDateRangeModal(false)} style={styles.closeButton}>
+                <Text style={styles.closeText}>✕</Text>
+              </TouchableOpacity>
+            </View>
+
+            <View style={styles.dateRangeContent}>
+              <View style={styles.dateInputContainer}>
+                <Text style={styles.dateLabel}>{t('home.startDate')}</Text>
+                <TouchableOpacity
+                  style={styles.dateInput}
+                  onPress={() => setShowStartDatePicker(true)}
+                >
+                  <Text style={styles.dateInputText}>{formatDate(startDate)}</Text>
+                </TouchableOpacity>
+              </View>
+
+              <View style={styles.dateInputContainer}>
+                <Text style={styles.dateLabel}>{t('home.endDate')}</Text>
+                <TouchableOpacity
+                  style={styles.dateInput}
+                  onPress={() => setShowEndDatePicker(true)}
+                >
+                  <Text style={styles.dateInputText}>{formatDate(endDate)}</Text>
+                </TouchableOpacity>
+              </View>
+
+              <TouchableOpacity
+                style={styles.applyButton}
+                onPress={handleApplyCustomDate}
+              >
+                <Text style={styles.applyButtonText}>{t('home.apply')}</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
+
+      {/* Start Date Picker */}
+      <DatePicker
+        modal
+        open={showStartDatePicker}
+        date={startDate}
+        mode="date"
+        maximumDate={endDate}
+        onConfirm={handleStartDateConfirm}
+        onCancel={() => setShowStartDatePicker(false)}
+      />
+
+      {/* End Date Picker */}
+      <DatePicker
+        modal
+        open={showEndDatePicker}
+        date={endDate}
+        mode="date"
+        minimumDate={startDate}
+        onConfirm={handleEndDateConfirm}
+        onCancel={() => setShowEndDatePicker(false)}
+      />
     </Modal>
   );
 };
@@ -183,6 +303,54 @@ const styles = StyleSheet.create({
     color: 'white',
     fontSize: 14,
     fontWeight: 'bold',
+  },
+  dateRangeOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  dateRangeModal: {
+    backgroundColor: 'white',
+    borderRadius: 16,
+    width: Dimensions.get('window').width * 0.85,
+    maxWidth: 400,
+    paddingBottom: 20,
+  },
+  dateRangeContent: {
+    padding: 20,
+  },
+  dateInputContainer: {
+    marginBottom: 20,
+  },
+  dateLabel: {
+    fontSize: 14,
+    fontWeight: '500',
+    color: colors.gray[700],
+    marginBottom: 8,
+  },
+  dateInput: {
+    borderWidth: 1,
+    borderColor: colors.gray[300],
+    borderRadius: 8,
+    padding: 12,
+    backgroundColor: colors.gray[50],
+  },
+  dateInputText: {
+    fontSize: 16,
+    color: colors.gray[900],
+  },
+  applyButton: {
+    backgroundColor: colors.primary[600],
+    borderRadius: 8,
+    padding: 14,
+    alignItems: 'center',
+    marginTop: 10,
+  },
+  applyButtonText: {
+    color: 'white',
+    fontSize: 16,
+    fontWeight: '600',
   },
 });
 
