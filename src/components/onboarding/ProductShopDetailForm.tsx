@@ -11,8 +11,15 @@ import { useTranslation } from 'react-i18next'
 import { useSaveShopAddressMutation, useCheckPincodeServiceabilityQuery, useGetPincodeDetailsQuery } from '../../redux/apis/onboarding.api'
 import { useNavigation } from '@react-navigation/native'
 import { stateOptions, stateDistrictData, StateOption, DistrictOption } from '../../utils/locationData'
+import { OnboardingStepResponse } from '../../types/onboarding'
 
-function ProductShopDetailForm() {
+interface ProductShopDetailFormProps {
+    stepData?: OnboardingStepResponse['r']['data'];
+    rejectionReason?: string;
+    onStepComplete?: () => void;
+}
+
+function ProductShopDetailForm({ stepData, rejectionReason, onStepComplete }: ProductShopDetailFormProps) {
     const [shopName, setShopName] = useState('')
     const [addressLine1, setAddressLine1] = useState('')
     const [village, setVillage] = useState('')
@@ -100,6 +107,46 @@ function ProductShopDetailForm() {
             setDistrictNameFromAPI(null)
         }
     }, [districtNameFromAPI, state, districtOptions])
+
+    // Prefill form data from stepData
+    useEffect(() => {
+        if (stepData?.address) {
+            if (stepData.address.recipient_name) {
+                setShopName(stepData.address.recipient_name);
+            }
+            if (stepData.address.address_line1) {
+                setAddressLine1(stepData.address.address_line1);
+            }
+            if (stepData.address.village) {
+                setVillage(stepData.address.village);
+            }
+            if (stepData.address.state) {
+                const stateOption = stateOptions.find(option => 
+                    option.label.toLowerCase() === stepData.address.state.toLowerCase()
+                );
+                if (stateOption) {
+                    setState(stateOption.value);
+                }
+            }
+            if (stepData.address.district) {
+                // District will be set after state is set
+                setTimeout(() => {
+                    const districtOption = districtOptions.find(option =>
+                        option.label.toLowerCase() === stepData.address.district.toLowerCase()
+                    );
+                    if (districtOption) {
+                        setDistrict(districtOption.value);
+                    }
+                }, 100);
+            }
+            if (stepData.address.postal_code) {
+                setPinCode(stepData.address.postal_code);
+                if (stepData.address.postal_code.length === 6) {
+                    setCurrentPincode(stepData.address.postal_code);
+                }
+            }
+        }
+    }, [stepData])
 
     // Handle pincode input
     const handlePincodeChange = (value: string) => {
@@ -189,6 +236,10 @@ function ProductShopDetailForm() {
             }
 
             await saveShopAddress(formData).unwrap()
+            // Call onStepComplete if provided (for refill flow)
+            if (onStepComplete) {
+                onStepComplete();
+            }
         } catch (error) {
             console.error('Failed to save shop address:', error)
         }
@@ -224,6 +275,15 @@ function ProductShopDetailForm() {
                 <Typography variant="textSm" style={styles.subtitle}>
                     {t('Give us your shop details so farmers nearby can reach you easily')}
                 </Typography>
+
+                {/* Show rejection reason if available */}
+                {rejectionReason && (
+                    <View style={styles.rejectionBanner}>
+                        <Typography variant="textSm" style={styles.rejectionText}>
+                            {rejectionReason}
+                        </Typography>
+                    </View>
+                )}
 
                 <Typography variant="textSm" style={styles.label}>{t('Shop name')}</Typography>
                 <Input
@@ -377,5 +437,18 @@ const styles = StyleSheet.create({
         marginTop: -8,
         marginBottom: 12,
         fontStyle: 'italic',
+    },
+    rejectionBanner: {
+        backgroundColor: '#FEF3C7',
+        borderLeftWidth: 4,
+        borderLeftColor: '#B54708',
+        padding: 12,
+        borderRadius: 8,
+        marginTop: 12,
+        marginBottom: 8,
+    },
+    rejectionText: {
+        color: '#B54708',
+        fontWeight: '500',
     },
 });

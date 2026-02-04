@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
 import { ScrollView, StyleSheet, View, TouchableOpacity, Modal, Platform } from 'react-native'
 import { useColorScheme } from 'nativewind'
 import Logo1 from '../../assets/icons/Logo1'
@@ -10,9 +10,13 @@ import DatePicker from 'react-native-date-picker'
 import Button from '../ui/Button'
 import { useSaveOperatingHoursMutation } from '../../redux/apis/onboarding.api'
 import { KeyboardAwareScrollView } from 'react-native-keyboard-aware-scroll-view'
+import { OnboardingStepResponse } from '../../types/onboarding'
 
 interface ProductShopTimingProps {
     sellerType: string;
+    stepData?: OnboardingStepResponse['r']['data'];
+    rejectionReason?: string;
+    onStepComplete?: () => void;
 }
 
 interface DayTiming {
@@ -21,7 +25,7 @@ interface DayTiming {
     closingTime: Date;
 }
 
-function ProductShopTiming({ sellerType }: ProductShopTimingProps) {
+function ProductShopTiming({ sellerType, stepData, rejectionReason, onStepComplete }: ProductShopTimingProps) {
     const { t } = useTranslation();
     const { colorScheme } = useColorScheme();
     const isDarkMode = colorScheme === 'dark';
@@ -99,6 +103,30 @@ function ProductShopTiming({ sellerType }: ProductShopTimingProps) {
         });
     };
 
+    // Prefill form data from stepData
+    useEffect(() => {
+        if (stepData?.operatingHours && stepData.operatingHours.length > 0) {
+            const newDayTimings = daysOfWeek.map((dayName, index) => {
+                const operatingHour = stepData.operatingHours.find(oh => oh.day === dayName);
+                if (operatingHour) {
+                    const [opensHour, opensMin] = operatingHour.opensAt.split(':').map(Number);
+                    const [closesHour, closesMin] = operatingHour.closesAt.split(':').map(Number);
+                    return {
+                        isEnabled: true,
+                        openingTime: new Date(2024, 0, 1, opensHour, opensMin),
+                        closingTime: new Date(2024, 0, 1, closesHour, closesMin),
+                    };
+                }
+                return {
+                    isEnabled: false,
+                    openingTime: new Date(2024, 0, 1, 9, 0),
+                    closingTime: new Date(2024, 0, 1, 18, 0),
+                };
+            });
+            setDayTimings(newDayTimings);
+        }
+    }, [stepData]);
+
     const isFormValid = dayTimings.some(day => day.isEnabled);
 
     const handleSubmit = async () => {
@@ -125,6 +153,10 @@ function ProductShopTiming({ sellerType }: ProductShopTimingProps) {
                 },
                 sellerType
             }).unwrap();
+            // Call onStepComplete if provided (for refill flow)
+            if (onStepComplete) {
+                onStepComplete();
+            }
         } catch (error) {
             console.error('Error saving operating hours:', error);
         }
@@ -157,6 +189,14 @@ function ProductShopTiming({ sellerType }: ProductShopTimingProps) {
                     {sellerType === 'PRODUCT' ? t('Tell us when your shop is open  so farmers know the best time to reach you or place orders.') : t('Farmers will book appointments during these hours')}
                 </Typography>
 
+                {/* Show rejection reason if available */}
+                {rejectionReason && (
+                    <View style={styles.rejectionBanner}>
+                        <Typography variant="textSm" style={styles.rejectionText}>
+                            {rejectionReason}
+                        </Typography>
+                    </View>
+                )}
                 
                 <View style={styles.labelRow}>
                     <Typography variant="textSm" style={styles.label}>{sellerType === 'PRODUCT' ? t('Which days is your shop open?') : t('Which days is your clinic open?')}</Typography>
@@ -428,5 +468,18 @@ const styles = StyleSheet.create({
         color: theme.colors.gray[700], 
         fontWeight: '400', 
         paddingTop: 5
-    }
+    },
+    rejectionBanner: {
+        backgroundColor: '#FEF3C7',
+        borderLeftWidth: 4,
+        borderLeftColor: '#B54708',
+        padding: 12,
+        borderRadius: 8,
+        marginTop: 12,
+        marginBottom: 8,
+    },
+    rejectionText: {
+        color: '#B54708',
+        fontWeight: '500',
+    },
 })

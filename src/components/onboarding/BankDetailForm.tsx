@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
 import { StyleSheet, View } from 'react-native'
 import Logo1 from '../../assets/icons/Logo1'
 import Typography from '../ui/Typography'
@@ -10,12 +10,16 @@ import FileUpload from '../ui/FileUpload'
 import { useSaveBankDetailsMutation } from '../../redux/apis/onboarding.api'
 import { KeyboardAwareScrollView } from 'react-native-keyboard-aware-scroll-view'
 import { bankOptions } from '../../data/banks'
+import { OnboardingStepResponse } from '../../types/onboarding'
 
 interface BankDetailFormProps {
   sellerType: string;
+  stepData?: OnboardingStepResponse['r']['data'];
+  rejectionReason?: string;
+  onStepComplete?: () => void;
 }
 
-function BankDetailForm({ sellerType }: BankDetailFormProps) {
+function BankDetailForm({ sellerType, stepData, rejectionReason, onStepComplete }: BankDetailFormProps) {
   const { t } = useTranslation();
   const [holderName, setHolderName] = useState("")
   const [accountNo, setAccountNo] = useState("")
@@ -30,6 +34,24 @@ function BankDetailForm({ sellerType }: BankDetailFormProps) {
   const [panCardFile, setPanCardFile] = useState<any>(null)
   const [panCardUploadProgress, setPanCardUploadProgress] = useState(0)
   const [saveBankDetails, { isLoading }] = useSaveBankDetailsMutation()
+
+  // Prefill form data from stepData
+  useEffect(() => {
+    if (stepData?.bankDetails) {
+      if (stepData.bankDetails.holderName) {
+        setHolderName(stepData.bankDetails.holderName);
+      }
+      if (stepData.bankDetails.accountNo) {
+        setAccountNo(stepData.bankDetails.accountNo);
+      }
+      if (stepData.bankDetails.ifsc) {
+        setIfsc(stepData.bankDetails.ifsc);
+      }
+      if (stepData.bankDetails.bankName) {
+        setBankName(stepData.bankDetails.bankName);
+      }
+    }
+  }, [stepData])
 
   // Validation functions
   const validateAccountNo = (value: string) => {
@@ -100,6 +122,10 @@ function BankDetailForm({ sellerType }: BankDetailFormProps) {
       }
 
       await saveBankDetails({ formData, sellerType }).unwrap();
+      // Call onStepComplete if provided (for refill flow)
+      if (onStepComplete) {
+        onStepComplete();
+      }
     } catch (error) {
       console.error('Failed to save bank details:', error)
     }
@@ -170,6 +196,15 @@ function BankDetailForm({ sellerType }: BankDetailFormProps) {
         <Typography variant="textSm" style={styles.subtitle}>
           {t('So we can send your payments on time, we need your correct bank account details')}
         </Typography>
+
+        {/* Show rejection reason if available */}
+        {rejectionReason && (
+          <View style={styles.rejectionBanner}>
+            <Typography variant="textSm" style={styles.rejectionText}>
+              {rejectionReason}
+            </Typography>
+          </View>
+        )}
 
         <Typography variant="textSm" style={styles.label}>{t('Account holder name')}</Typography>
         <Input
@@ -304,5 +339,18 @@ const styles = StyleSheet.create({
     paddingVertical: 16,
     backgroundColor: 'white',
     marginTop: 'auto',
+  },
+  rejectionBanner: {
+    backgroundColor: '#FEF3C7',
+    borderLeftWidth: 4,
+    borderLeftColor: '#B54708',
+    padding: 12,
+    borderRadius: 8,
+    marginTop: 12,
+    marginBottom: 8,
+  },
+  rejectionText: {
+    color: '#B54708',
+    fontWeight: '500',
   },
 })

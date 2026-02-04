@@ -1,5 +1,5 @@
 import { View, Text, KeyboardAvoidingView, Platform, ScrollView, StyleSheet } from 'react-native'
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
 import Logo1 from '../../assets/icons/Logo1'
 import Typography from '../ui/Typography'
 import Button from '../ui/Button'
@@ -8,6 +8,7 @@ import { useTranslation } from 'react-i18next'
 import Input from '../ui/Input'
 import FileUpload from '../ui/FileUpload'
 import { useSaveBusinessDetailsMutation } from '../../redux/apis/onboarding.api'
+import { OnboardingStepResponse } from '../../types/onboarding'
 
 interface DocumentFile {
     name: string;
@@ -45,7 +46,13 @@ const validateGSTNumber = (value: string): string | null => {
     return null;
 };
 
-const ProductBusinessInfoForm: React.FC = () => {
+interface ProductBusinessInfoFormProps {
+    stepData?: OnboardingStepResponse['r']['data'];
+    rejectionReason?: string;
+    onStepComplete?: () => void;
+}
+
+const ProductBusinessInfoForm: React.FC<ProductBusinessInfoFormProps> = ({ stepData, rejectionReason, onStepComplete }) => {
     const [udyogAadhar, setUdyogAadhar] = useState("")
     const [gstNumber, setGstNumber] = useState("")
     const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
@@ -57,6 +64,18 @@ const ProductBusinessInfoForm: React.FC = () => {
     const [selectedGstFile, setSelectedGstFile] = useState<DocumentFile[] | null>(null);
     
     const [saveBusinessDetails, { isLoading }] = useSaveBusinessDetailsMutation();
+
+    // Prefill form data from stepData
+    useEffect(() => {
+        if (stepData?.productSeller) {
+            if (stepData.productSeller.udyogAadhar) {
+                setUdyogAadhar(stepData.productSeller.udyogAadhar);
+            }
+            if (stepData.productSeller.gstNumber) {
+                setGstNumber(stepData.productSeller.gstNumber);
+            }
+        }
+    }, [stepData]);
 
     const clearErrors = () => {
         setFieldErrors({});
@@ -196,6 +215,10 @@ const ProductBusinessInfoForm: React.FC = () => {
             
             await saveBusinessDetails(formData).unwrap();
             console.log('Business details saved successfully');
+            // Call onStepComplete if provided (for refill flow)
+            if (onStepComplete) {
+                onStepComplete();
+            }
         } catch (err: any) {
             console.error('Failed to save business details:', err);
             
@@ -267,6 +290,15 @@ const ProductBusinessInfoForm: React.FC = () => {
                     <Typography variant="textSm" style={styles.subtitle}>
                         {t('We just need a few quick details to confirm your business')}
                     </Typography>
+
+                    {/* Show rejection reason if available */}
+                    {rejectionReason && (
+                        <View style={styles.rejectionBanner}>
+                            <Typography variant="textSm" style={styles.rejectionText}>
+                                {rejectionReason}
+                            </Typography>
+                        </View>
+                    )}
 
                     <Typography variant="textSm" style={styles.label}>{t('Udyog aadhar')}</Typography>
                     <Input
@@ -391,6 +423,19 @@ const styles = StyleSheet.create({
         color: theme.colors.error[500],
         marginTop: 4,
         marginBottom: 8,
+        fontWeight: '500',
+    },
+    rejectionBanner: {
+        backgroundColor: '#FEF3C7',
+        borderLeftWidth: 4,
+        borderLeftColor: '#B54708',
+        padding: 12,
+        borderRadius: 8,
+        marginTop: 12,
+        marginBottom: 8,
+    },
+    rejectionText: {
+        color: '#B54708',
         fontWeight: '500',
     },
 });

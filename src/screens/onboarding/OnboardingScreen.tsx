@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { StyleSheet, View, ActivityIndicator, TouchableWithoutFeedback, Keyboard } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import Typography from '../../components/ui/Typography';
@@ -22,66 +22,131 @@ import SellerAboutForm from '../../components/onboarding/SellerAboutForm';
 const OnboardingScreen: React.FC = () => {
   const { t } = useTranslation();
   const { data: stepData, isLoading, error, refetch } = useGetCurrentStepQuery();
+  const [refillStep, setRefillStep] = useState<number | null>(null);
   
+  const handleNavigateToStep = (step: number) => {
+    setRefillStep(step);
+    // Refetch to get latest data
+    refetch();
+  };
+
+  const handleStepComplete = () => {
+    setRefillStep(null);
+    // Refetch to get updated status
+    refetch();
+  };
 
   const renderStep = () => {
     if (!stepData) return null;
 
     const currentStep = stepData.r.data.currentStep;
     const sellerType = stepData.r.data.sellerType;
+    const status = stepData.r.data.status;
+    const rejectedSteps = stepData.r.data.rejectedSteps || [];
+    const remarks = stepData.r.data.remarks;
 
-    switch (currentStep) {
+    // If we're in refill mode and status is ON_HOLD, show the refill step
+    // Otherwise, if status is ON_HOLD and we're at step 6, show Pending
+    const stepToRender = (refillStep !== null && status === 'ON_HOLD') ? refillStep : currentStep;
+
+    // Get rejection reason for current step if in refill mode
+    const currentStepRejection = refillStep !== null 
+      ? rejectedSteps.find(rs => rs.step === refillStep)
+      : null;
+
+    switch (stepToRender) {
       case 0:
-        return <ProfileForm  />;
+        return <ProfileForm rejectionReason={currentStepRejection?.reason} />;
       case 1:
         if (sellerType === 'PRODUCT') {
-          // return <CategoriesForm />;
-          return <ProductBusinessInfoForm />;
+          return <ProductBusinessInfoForm 
+            stepData={stepData.r.data} 
+            rejectionReason={currentStepRejection?.reason}
+            onStepComplete={handleStepComplete}
+          />;
         }
         if(sellerType ==="SERVICE"){
-          return <SellerCredForm/>
+          return <SellerCredForm rejectionReason={currentStepRejection?.reason} />
         }
       case 2:
         if (sellerType === 'PRODUCT') {
-          // return <ProductLicenseForm />;
-          return <ProductShopDetailForm />;
+          return <ProductShopDetailForm 
+            stepData={stepData.r.data}
+            rejectionReason={currentStepRejection?.reason}
+            onStepComplete={handleStepComplete}
+          />;
         }
         if(sellerType ==="SERVICE"){
-          return <SellerAboutForm/>
+          return <SellerAboutForm rejectionReason={currentStepRejection?.reason} />
         }
       case 3:
         if (sellerType === 'PRODUCT') {
-          // return <ProductBusinessInfoForm />;
-          return <CategoriesForm />;
+          return <CategoriesForm 
+            stepData={stepData.r.data}
+            rejectionReason={currentStepRejection?.reason}
+            onStepComplete={handleStepComplete}
+          />;
         }
         if(sellerType ==="SERVICE"){
-          return <BankDetailForm sellerType={sellerType} />;
+          return <BankDetailForm 
+            sellerType={sellerType}
+            stepData={stepData.r.data}
+            rejectionReason={currentStepRejection?.reason}
+            onStepComplete={handleStepComplete}
+          />;
         }
       case 4:
         if (sellerType === 'PRODUCT') {
-          return <BankDetailForm sellerType={sellerType} />;
+          return <BankDetailForm 
+            sellerType={sellerType}
+            stepData={stepData.r.data}
+            rejectionReason={currentStepRejection?.reason}
+            onStepComplete={handleStepComplete}
+          />;
         }
         if(sellerType ==="SERVICE"){
-          return <ProductShopTiming sellerType={sellerType}/>
+          return <ProductShopTiming 
+            sellerType={sellerType}
+            stepData={stepData.r.data}
+            rejectionReason={currentStepRejection?.reason}
+            onStepComplete={handleStepComplete}
+          />
         }
 
       case 5:
         if (sellerType === 'PRODUCT') {
-          return <ProductShopTiming sellerType={sellerType} />;
+          return <ProductShopTiming 
+            sellerType={sellerType}
+            stepData={stepData.r.data}
+            rejectionReason={currentStepRejection?.reason}
+            onStepComplete={handleStepComplete}
+          />;
         }
 
       case 6:
         if (sellerType === 'PRODUCT') {
-          return <Pending SellerInfo={{ status: stepData.r.data.status as any }} onRefresh={refetch}/>
+          return <Pending 
+            SellerInfo={{ status: status as any }} 
+            onRefresh={refetch}
+            rejectedSteps={rejectedSteps}
+            remarks={remarks}
+            onNavigateToStep={handleNavigateToStep}
+          />
         }
 
       case 7:
-        return <Pending SellerInfo={{ status: stepData.r.data.status as any }} onRefresh={refetch}/>
+        return <Pending 
+          SellerInfo={{ status: status as any }} 
+          onRefresh={refetch}
+          rejectedSteps={rejectedSteps}
+          remarks={remarks}
+          onNavigateToStep={handleNavigateToStep}
+        />
 
       default:
         return (
           <Typography variant="displayMd">
-            {t('onboarding.stepComingSoon', { step: currentStep })}
+            {t('onboarding.stepComingSoon', { step: stepToRender })}
           </Typography>
         );
     }

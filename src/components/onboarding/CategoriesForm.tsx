@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { View, StyleSheet, TouchableOpacity, KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
 import Typography from '../ui/Typography';
-import { ProductCategory, CategoryDocuments, DocumentFile } from '../../types/onboarding';
+import { ProductCategory, CategoryDocuments, DocumentFile, OnboardingStepResponse } from '../../types/onboarding';
 import Logo1 from '../../assets/icons/Logo1';
 import theme from '../../theme';
 import { useTranslation } from 'react-i18next';
@@ -15,7 +15,9 @@ import { openSheet } from '../../redux/slices/common.slice';
 import { SheetContentType } from '../../types/sheet-content.type';
 
 interface CategoriesFormProps {
-  onSubmit: (categories: ProductCategory[]) => void;
+  stepData?: OnboardingStepResponse['r']['data'];
+  rejectionReason?: string;
+  onStepComplete?: () => void;
 }
 
 // Helper function to format category name (e.g., "SEEDS" -> "Seeds")
@@ -23,7 +25,7 @@ const formatCategoryName = (name: string): string => {
   return name.charAt(0).toUpperCase() + name.slice(1).toLowerCase();
 };
 
-const CategoriesForm: React.FC = () => {
+const CategoriesForm: React.FC<CategoriesFormProps> = ({ stepData, rejectionReason, onStepComplete }) => {
   const dispatch = useDispatch();
   const [step, setStep] = useState<'select' | 'upload'>('select');
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
@@ -36,6 +38,24 @@ const CategoriesForm: React.FC = () => {
   
   // Fetch product categories from API
   const { data: categoriesResponse, isLoading: isLoadingCategories } = useGetProductCategoriesQuery();
+
+  // Prefill form data from stepData
+  useEffect(() => {
+    if (stepData?.productSeller?.productCategories && stepData.productSeller.productCategories.length > 0) {
+      const categories = stepData.productSeller.productCategories.map(pc => pc.category);
+      setSelectedCategories(categories);
+      // If categories exist, go directly to upload step
+      setStep('upload');
+      // Initialize category documents
+      const initialCategoryDocuments: CategoryDocuments[] = categories.map(category => ({
+        category,
+        governmentCertificate: undefined,
+        additionalDocuments: [],
+      }));
+      setCategoryDocuments(initialCategoryDocuments);
+      setExpandedCategories(new Set(categories));
+    }
+  }, [stepData]);
   
   // Transform API response to match component format
   const productCategories = categoriesResponse?.r?.data?.map(cat => ({
@@ -271,6 +291,10 @@ const CategoriesForm: React.FC = () => {
       }));
 
       await saveCategories({ r: { categories: categoriesData } }).unwrap();
+      // Call onStepComplete if provided (for refill flow)
+      if (onStepComplete) {
+        onStepComplete();
+      }
     } catch (err) {
       console.error('Failed to save categories:', err);
     }
@@ -431,6 +455,15 @@ const CategoriesForm: React.FC = () => {
             }
           </View>
 
+          {/* Show rejection reason if available */}
+          {rejectionReason && (
+            <View style={styles.rejectionBanner}>
+              <Typography variant="textSm" style={styles.rejectionText}>
+                {rejectionReason}
+              </Typography>
+            </View>
+          )}
+
           {step === 'select' ? renderSelectStep() : renderUploadStep()}
         </ScrollView>
         
@@ -586,6 +619,20 @@ const styles = StyleSheet.create({
     color: '#EF4444',
     textAlign: 'center',
     paddingVertical: 24,
+  },
+  rejectionBanner: {
+    backgroundColor: '#FEF3C7',
+    borderLeftWidth: 4,
+    borderLeftColor: '#B54708',
+    padding: 12,
+    borderRadius: 8,
+    marginTop: 12,
+    marginBottom: 8,
+    marginHorizontal: 6,
+  },
+  rejectionText: {
+    color: '#B54708',
+    fontWeight: '500',
   },
 });
 

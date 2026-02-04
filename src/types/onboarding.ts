@@ -1,9 +1,15 @@
+export interface RejectedStep {
+  step: number;
+  reason: string;
+  rejectedAt: string;
+}
+
 export interface OnboardingStepResponse {
   md: Record<string, any>;
   r: {
     data: {
       currentStep: number;
-      status: 'IN_PROGRESS' | 'COMPLETED';
+      status: 'IN_PROGRESS' | 'COMPLETED' | 'ON_HOLD' | 'SUBMITTED' | 'UNDER_REVIEW' | 'APPROVED' | 'REJECTED';
       remarks: string | null;
       sellerType: 'PRODUCT' | 'SERVICE' | null;
       user: {
@@ -17,11 +23,16 @@ export interface OnboardingStepResponse {
       documents: any[];
       productSeller: {
         id: number;
-        productCategories: string[];
+        productCategories: Array<{
+          status: string;
+          category: string;
+        }>;
         udyogAadhar: string;
         gstNumber: string;
       } | null;
       serviceSeller: any | null;
+      rejectedSteps?: RejectedStep[];
+      totalRejectedSteps?: number;
     };
   };
   s: {

@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, StyleSheet, Dimensions, ImageBackground, Platform, TouchableOpacity } from 'react-native';
+import { View, StyleSheet, Dimensions, ImageBackground, Platform, TouchableOpacity, ScrollView } from 'react-native';
 import Svg, { Defs, RadialGradient, Stop, Rect } from 'react-native-svg';
 import Typography from '../ui/Typography';
 import Button from '../ui/Button';
@@ -15,6 +15,7 @@ import HoldIcon from '../../assets/icons/Holdicon';
 import RejectIcon from '../../assets/icons/RejectIcon';
 import { useAuth } from '../../context/AuthContext';
 import RefreshIcon from '../../assets/icons/RefreshIcon';
+import { RejectedStep } from '../../types/onboarding';
 
 const { width, height } = Dimensions.get('window');
 
@@ -69,9 +70,12 @@ interface PendingProps {
         status: SellerStatus;
     };
     onRefresh?: () => void;
+    rejectedSteps?: RejectedStep[];
+    remarks?: string | null;
+    onNavigateToStep?: (step: number) => void;
 }
 
-const Pending: React.FC<PendingProps> = ({ SellerInfo, onRefresh }) => {
+const Pending: React.FC<PendingProps> = ({ SellerInfo, onRefresh, rejectedSteps = [], remarks, onNavigateToStep }) => {
     const navigation = useNavigation<NativeStackNavigationProp<AuthStackParamList>>();
     const { t } = useTranslation();
     const { setonboardingstatus } = useAuth();
@@ -79,10 +83,25 @@ const Pending: React.FC<PendingProps> = ({ SellerInfo, onRefresh }) => {
     const svgHeight = Platform.OS === 'android' ? height + 60 : height;
     const svgWidth = Platform.OS === 'android' ? width + 60 : width + 40;
 
+    // Parse remarks JSON if available
+    let parsedRemarks: { remark?: string; action?: string } | null = null;
+    if (remarks) {
+        try {
+            parsedRemarks = JSON.parse(remarks);
+        } catch (e) {
+            // If parsing fails, use remarks as is
+            parsedRemarks = { remark: remarks };
+        }
+    }
+
     const handleSubmit = () => {
         if (SellerInfo?.status === "APPROVED") {
             setonboardingstatus(true)
             console.log("Start Selling")
+        } else if (SellerInfo?.status === "ON_HOLD" && rejectedSteps && rejectedSteps.length > 0 && onNavigateToStep) {
+            // Navigate to the first rejected step (lowest step number)
+            const firstRejectedStep = Math.min(...rejectedSteps.map(rs => rs.step));
+            onNavigateToStep(firstRejectedStep);
         } else {
             console.log("Back to Home")
         }
@@ -126,57 +145,98 @@ const Pending: React.FC<PendingProps> = ({ SellerInfo, onRefresh }) => {
                 }}
             >
                 {/* Main Content */}
-                <View style={styles.contentContainer}>
-                    <View style={styles.iconWrapper}>
-                        {getStatusIcon(SellerInfo?.status)}
-                    </View>
-                    <Typography variant="displaySm" style={styles.title}>{`${content[SellerInfo?.status].title}`}</Typography>
-                    <Typography variant="textSm" style={styles.subtitle}>{`${content[SellerInfo?.status].subtitle}`}</Typography>
+                <ScrollView 
+                    contentContainerStyle={styles.scrollContent}
+                    showsVerticalScrollIndicator={false}
+                >
+                    <View style={styles.contentContainer}>
+                        <View style={styles.iconWrapper}>
+                            {getStatusIcon(SellerInfo?.status)}
+                        </View>
+                        <Typography variant="displaySm" style={styles.title}>
+                            {SellerInfo?.status === "ON_HOLD" && rejectedSteps && rejectedSteps.length > 0 
+                                ? "Document Invalid!" 
+                                : content[SellerInfo?.status].title}
+                        </Typography>
+                        <Typography variant="textSm" style={styles.subtitle}>
+                            {SellerInfo?.status === "ON_HOLD" && rejectedSteps && rejectedSteps.length > 0
+                                ? parsedRemarks?.remark || "Your uploaded documents were found to be invalid. Please re-upload valid documents to continue with your seller registration"
+                                : content[SellerInfo?.status].subtitle}
+                        </Typography>
 
-                    <View style={[styles.chip, { backgroundColor: `${SellerInfo?.status}` === "APPROVED" ? "#ECFDF3" : "#FFE4E6" }]}>
-                        <View style={[styles.dot, { backgroundColor: `${SellerInfo?.status}` === "APPROVED" ? "#12B76A" : "#B54708", borderRadius: 10 }]} />
-                        <Typography variant="textSm" style={[styles.chipText, { color: `${SellerInfo?.status}` === "APPROVED" ? "#014A1E" : "#B54708" }]}>{`${content[SellerInfo?.status].chipLabel}`}</Typography>
-                    </View>
+                        <View style={[styles.chip, { backgroundColor: `${SellerInfo?.status}` === "APPROVED" ? "#ECFDF3" : "#FFE4E6" }]}>
+                            <View style={[styles.dot, { backgroundColor: `${SellerInfo?.status}` === "APPROVED" ? "#12B76A" : "#B54708", borderRadius: 10 }]} />
+                            <Typography variant="textSm" style={[styles.chipText, { color: `${SellerInfo?.status}` === "APPROVED" ? "#014A1E" : "#B54708" }]}>{`${content[SellerInfo?.status].chipLabel}`}</Typography>
+                        </View>
 
-                    {
-                        (`${SellerInfo?.status}` === "SUBMITTED" || `${SellerInfo?.status}` === "UNDER_REVIEW") &&
-                        <>
-                            <View style={styles.progressContainer}>
-                                {/* <View style={styles.progressLine} /> */}
-                                <View style={styles.progressStep}>
-                                    <View style={[styles.stepDot, styles.completedDot]} />
-                                    <Typography variant="textSm" style={styles.stepText}>{SellerInfo?.status === "SUBMITTED" ? "Registration Submitted" : "Registration Submitted"}</Typography>
-                                </View>
-                                <View style={styles.progressStep}>
-                                    <View style={[styles.stepDot, styles.completedDot]} />
-                                    <Typography variant="textSm" style={[styles.stepText, styles.pendingText]}>Under Review</Typography>
-                                </View>
-                                <View style={styles.progressStep}>
-                                    <View style={[styles.stepDot, styles.pendingDot]} />
-                                    <Typography variant="textSm" style={[styles.stepText, styles.pendingText]}>Approved / Rejected</Typography>
+                        {/* Show rejected steps when ON_HOLD */}
+                        {SellerInfo?.status === "ON_HOLD" && rejectedSteps && rejectedSteps.length > 0 && (
+                            <View style={styles.rejectedStepsContainer}>
+                                <View style={styles.rejectedStepsCard}>
+                                    <View style={styles.rejectedStepsHeader}>
+                                        <View style={[styles.dot, { backgroundColor: "#B54708", marginRight: 8 }]} />
+                                        <Typography variant="textSm" style={styles.rejectedStepsTitle}>
+                                            Application On-Hold
+                                        </Typography>
+                                    </View>
+                                    <Typography variant="textSm" style={styles.rejectedStepsDescription}>
+                                        Our team has reviewed your details and provided detailed feedback as below
+                                    </Typography>
+                                    <View style={styles.rejectedStepsList}>
+                                        {[...rejectedSteps]
+                                            .sort((a, b) => a.step - b.step)
+                                            .map((rejectedStep, index) => (
+                                                <View key={rejectedStep.step} style={styles.rejectedStepItem}>
+                                                    <Typography variant="textSm" style={styles.rejectedStepText}>
+                                                        Step {rejectedStep.step} {rejectedStep.reason}
+                                                    </Typography>
+                                                </View>
+                                            ))}
+                                    </View>
                                 </View>
                             </View>
-                            <View style={styles.footer}>
-                                <Typography variant="textXs" style={styles.footerText}>
-                                    We'll notify you once your profile is verified
-                                </Typography>
-                            </View>
+                        )}
 
-                            {/* Refresh Button - Show for SUBMITTED, UNDER_REVIEW, ON_HOLD, and REJECTED statuses */}
-                            {
-                                onRefresh && (
-                                    `${SellerInfo?.status}` === "SUBMITTED" ||
-                                    `${SellerInfo?.status}` === "UNDER_REVIEW" ||
-                                    `${SellerInfo?.status}` === "ON_HOLD" ||
-                                    `${SellerInfo?.status}` === "REJECTED"
-                                ) &&
-                                <TouchableOpacity onPress={onRefresh} style={{paddingVertical:32}}>
-                                    <RefreshIcon size={22} color={theme.colors.primary[600]} />
-                                </TouchableOpacity>
-                            }
-                        </>
-                    }
-                </View>
+                        {
+                            (`${SellerInfo?.status}` === "SUBMITTED" || `${SellerInfo?.status}` === "UNDER_REVIEW") &&
+                            <>
+                                <View style={styles.progressContainer}>
+                                    {/* <View style={styles.progressLine} /> */}
+                                    <View style={styles.progressStep}>
+                                        <View style={[styles.stepDot, styles.completedDot]} />
+                                        <Typography variant="textSm" style={styles.stepText}>{SellerInfo?.status === "SUBMITTED" ? "Registration Submitted" : "Registration Submitted"}</Typography>
+                                    </View>
+                                    <View style={styles.progressStep}>
+                                        <View style={[styles.stepDot, styles.completedDot]} />
+                                        <Typography variant="textSm" style={[styles.stepText, styles.pendingText]}>Under Review</Typography>
+                                    </View>
+                                    <View style={styles.progressStep}>
+                                        <View style={[styles.stepDot, styles.pendingDot]} />
+                                        <Typography variant="textSm" style={[styles.stepText, styles.pendingText]}>Approved / Rejected</Typography>
+                                    </View>
+                                </View>
+                                <View style={styles.footer}>
+                                    <Typography variant="textXs" style={styles.footerText}>
+                                        We'll notify you once your profile is verified
+                                    </Typography>
+                                </View>
+
+                                {/* Refresh Button - Show for SUBMITTED, UNDER_REVIEW, ON_HOLD, and REJECTED statuses */}
+                                {
+                                    onRefresh && (
+                                        `${SellerInfo?.status}` === "SUBMITTED" ||
+                                        `${SellerInfo?.status}` === "UNDER_REVIEW" ||
+                                        `${SellerInfo?.status}` === "ON_HOLD" ||
+                                        `${SellerInfo?.status}` === "REJECTED"
+                                    ) &&
+                                    <TouchableOpacity onPress={onRefresh} style={{paddingVertical:32}}>
+                                        <RefreshIcon size={22} color={theme.colors.primary[600]} />
+                                    </TouchableOpacity>
+                                }
+                            </>
+                        }
+                    </View>
+                </ScrollView>
 
 
                 {
@@ -203,10 +263,15 @@ const styles = StyleSheet.create({
         flex: 1,
         backgroundColor: 'white',
     },
+    scrollContent: {
+        flexGrow: 1,
+        paddingBottom: 24,
+    },
     contentContainer: {
         flex: 1,
         justifyContent: 'center',
         alignItems: 'center',
+        paddingHorizontal: 24,
     },
     buttonContainer: {
         padding: 24,
@@ -318,6 +383,45 @@ const styles = StyleSheet.create({
         color: '#014A1E',
         textAlign: 'center',
         fontWeight: '500',
+    },
+    rejectedStepsContainer: {
+        width: '100%',
+        marginTop: 24,
+        paddingHorizontal: 0,
+    },
+    rejectedStepsCard: {
+        backgroundColor: '#FFFFFF',
+        borderRadius: 16,
+        padding: 20,
+        width: '100%',
+    },
+    rejectedStepsHeader: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        marginBottom: 12,
+    },
+    rejectedStepsTitle: {
+        color: '#B54708',
+        fontWeight: '600',
+        fontSize: 14,
+    },
+    rejectedStepsDescription: {
+        color: theme.colors.gray[700],
+        marginBottom: 16,
+        fontSize: 13,
+        lineHeight: 18,
+    },
+    rejectedStepsList: {
+        marginTop: 8,
+    },
+    rejectedStepItem: {
+        marginBottom: 12,
+        paddingLeft: 8,
+    },
+    rejectedStepText: {
+        color: theme.colors.gray[700],
+        fontSize: 13,
+        lineHeight: 18,
     },
 });
 

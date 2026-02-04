@@ -10,6 +10,7 @@ import { NavigationService } from '../utils/NavigationService';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { t } from 'i18next';
 import Button from '../components/ui/Button';
+import CheckIcon from '../assets/icons/CheckIcon';
 
 const Row = ({ label, value }: { label: string; value: string }) => (
   <View style={{ marginBottom: 8 }}>
@@ -17,6 +18,98 @@ const Row = ({ label, value }: { label: string; value: string }) => (
     <Text style={{ color: theme.colors.gray[900], fontWeight: '700' }}>{value}</Text>
   </View>
 );
+
+interface StatusHistoryItem {
+  status: string;
+  updatedAt: string | null;
+  completed: boolean;
+}
+
+const OrderTimeline: React.FC<{ history: StatusHistoryItem[] }> = ({ history }) => {
+  const getStatusLabel = (status: string) => {
+    const statusMap: Record<string, string> = {
+      PLACED: 'Order Placed',
+      DISPATCHED: 'Dispatched',
+      PICKED: 'Picked Up',
+      DELIVERED: 'Delivered',
+    };
+    return statusMap[status] || status;
+  };
+
+  const formatDate = (dateString: string | null) => {
+    if (!dateString) return '';
+    const date = new Date(dateString);
+    return date.toLocaleDateString('en-IN', {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+  };
+
+  return (
+    <View style={timelineStyles.container}>
+      {history.map((item, index) => {
+        const isCompleted = item.completed;
+        const isLast = index === history.length - 1;
+
+        return (
+          <View key={index} style={timelineStyles.timelineItem}>
+            {/* Timeline line and dot */}
+            <View style={timelineStyles.timelineLeft}>
+              <View style={timelineStyles.dotContainer}>
+                {isCompleted ? (
+                  <View style={[timelineStyles.completedDot, { backgroundColor: theme.colors.primary[500] }]}>
+                    <CheckIcon height={14} width={14} color="#FFFFFF" />
+                  </View>
+                ) : (
+                  <View style={[timelineStyles.pendingDot, { borderColor: theme.colors.gray[300] }]} />
+                )}
+              </View>
+              {!isLast && (
+                <View
+                  style={[
+                    timelineStyles.timelineLine,
+                    {
+                      backgroundColor: isCompleted ? theme.colors.primary[500] : theme.colors.gray[300],
+                    },
+                  ]}
+                />
+              )}
+            </View>
+
+            {/* Timeline content */}
+            <View style={timelineStyles.timelineContent}>
+              <Typography
+                variant="textSm"
+                style={[
+                  timelineStyles.statusLabel,
+                  {
+                    color: isCompleted ? theme.colors.gray[900] : theme.colors.gray[500],
+                    fontWeight: isCompleted ? '700' : '400',
+                  },
+                ]}
+              >
+                {getStatusLabel(item.status)}
+              </Typography>
+              {isCompleted && item.updatedAt && (
+                <Typography variant="textXs" style={[timelineStyles.statusDate, { color: theme.colors.gray[500] }]}>
+                  {formatDate(item.updatedAt)}
+                </Typography>
+              )}
+              {!isCompleted && (
+                <Typography variant="textXs" style={[timelineStyles.statusDate, { color: theme.colors.gray[400] }]}>
+                  Pending
+                </Typography>
+              )}
+            </View>
+          </View>
+        );
+      })}
+    </View>
+  );
+};
 
 const OrderDetailsScreen = () => {
   const route = useRoute<any>();
@@ -125,10 +218,8 @@ const OrderDetailsScreen = () => {
             <Divider />
 
             <View style={{ display: 'flex', flexDirection: 'column', justifyContent: 'flex-start' }}>
-              <Typography variant='textMd' style={{ fontWeight: 700, marginBottom: 8 }}>Order Status</Typography>
-              {order.status?.history?.map((h: any, idx: number) => (
-                <Typography variant='textSm' style={{ fontWeight: 300, color: theme.colors.gray[900] }}>{`${h.status}  ${new Date(h.updatedAt).toDateString()}`}</Typography>
-              ))}
+              <Typography variant='textMd' style={{ fontWeight: 700, marginBottom: 16 }}>Order Status</Typography>
+              <OrderTimeline history={order.status?.history || []} />
             </View>
           </View>
           </ScrollView>
@@ -204,6 +295,58 @@ const styles = StyleSheet.create({
   },
   footerButtonSingle: {
     width: '100%'
+  },
+});
+
+const timelineStyles = StyleSheet.create({
+  container: {
+    paddingLeft: 4,
+  },
+  timelineItem: {
+    flexDirection: 'row',
+    marginBottom: 10,
+  },
+  timelineLeft: {
+    width: 32,
+    alignItems: 'center',
+    marginRight: 16,
+  },
+  dotContainer: {
+    width: 24,
+    height: 24,
+    alignItems: 'center',
+    justifyContent: 'center',
+    zIndex: 1,
+  },
+  completedDot: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  pendingDot: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    borderWidth: 2,
+    backgroundColor: '#FFFFFF',
+  },
+  timelineLine: {
+    width: 2,
+    flex: 1,
+    marginTop: 4,
+    minHeight: 40,
+  },
+  timelineContent: {
+    flex: 1,
+    paddingTop: 2,
+  },
+  statusLabel: {
+    marginBottom: 4,
+  },
+  statusDate: {
+    fontWeight: '400',
   },
 });
 

@@ -17,7 +17,11 @@ interface DocumentFile {
     uri: string;
 }
 
-const SellerCredForm: React.FC = () => {
+interface SellerCredFormProps {
+  rejectionReason?: string;
+}
+
+const SellerCredForm: React.FC<SellerCredFormProps> = ({ rejectionReason }) => {
     const [degreeUploadProgress, setDegreeUploadProgress] = useState(0);
     const [councilUploadProgress, setCouncilUploadProgress] = useState(0);
     const [degreeFile, setDegreeFile] = useState<DocumentFile[] | null>(null);

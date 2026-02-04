@@ -12,7 +12,11 @@ import Input from '../ui/Input';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-aware-scroll-view';
 import { stateOptions, stateDistrictData, StateOption, DistrictOption } from '../../utils/locationData';
 
-const SellerAboutForm: React.FC = () => {
+interface SellerAboutFormProps {
+  rejectionReason?: string;
+}
+
+const SellerAboutForm: React.FC<SellerAboutFormProps> = ({ rejectionReason }) => {
     const [aadhaarNumber, setAadhaarNumber] = useState('')
     const [clinicName, setClinicName] = useState('')
     const [clinicAddress, setClinicAddress] = useState('')

@@ -10,15 +10,6 @@ import LanguageRadioButton from '../common/LanguageRadioButton';
 import { useSaveProfileMutation } from '../../redux/apis/onboarding.api';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-aware-scroll-view';
 
-interface ProfileFormProps {
-  onSubmit: (data: {
-    firstName: string;
-    lastName: string;
-    email: string;
-    sellerType: 'PRODUCT' | 'SERVICE';
-  }) => void;
-}
-
 interface FieldErrors {
   firstName?: string;
   lastName?: string;
@@ -39,7 +30,11 @@ const SellerTypes: { key: 'PRODUCT' | 'SERVICE'; label: string; description: str
   },
 ];
 
-const ProfileForm: React.FC = () => {
+interface ProfileFormProps {
+  rejectionReason?: string;
+}
+
+const ProfileForm: React.FC<ProfileFormProps> = ({ rejectionReason }) => {
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [email, setEmail] = useState('');
