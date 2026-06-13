@@ -229,7 +229,7 @@ export const onboardingApi = createApi({
       query: (formData) => {
         console.log('🔵 Upload Certificate Request');
         return {
-          url: 'https://bedev-gramunnati.4mindia.com/files/upload-certificate',
+          url: 'https://api.gramunnati.com/files/upload-certificate',
           method: 'POST',
           body: formData,
           // Don't set Content-Type header, it will be set automatically for FormData
@@ -273,7 +273,7 @@ export const onboardingApi = createApi({
       query: (pincode) => {
         console.log('🔵 Check Pincode Serviceability Request:', pincode);
         return {
-          url: `https://bedev-gramunnati.4mindia.com/pincodes/${pincode}/check`,
+          url: `https://api.gramunnati.com/pincodes/${pincode}/check`,
           method: 'GET',
           headers: {
             'accept': '*/*',
@@ -294,7 +294,7 @@ export const onboardingApi = createApi({
       query: (pincode) => {
         console.log('🔵 Get Pincode Details Request:', pincode);
         return {
-          url: `https://bedev-gramunnati.4mindia.com/pincodes/${pincode}/validate`,
+          url: `https://api.gramunnati.com/pincodes/${pincode}/validate`,
           method: 'GET',
           headers: {
             'accept': '*/*',

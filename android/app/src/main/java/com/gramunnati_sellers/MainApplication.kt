@@ -1,4 +1,4 @@
-package com.seller
+package com.gramunnati_sellers
 
 import android.app.Application
 import com.facebook.react.PackageList
